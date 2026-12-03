@@ -565,12 +565,12 @@ local farmModeBtn, farmToggleBtn
 local farmMangoProg, farmRiceProg, farmRockProg, farmStatusLbl
 farmModeBtn = button(farmGroup, "Auto: M+R+Rock", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 32), FIELD)
 farmToggleBtn = button(farmGroup, "START FARM", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 32), Color3.fromRGB(22, 101, 52))
-farmMangoProg = label(farmGroup, "Mango: car 0/1400  |  you 0/60", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmRiceProg = label(farmGroup, "Rice: car 0/2100  |  you 0/60", UDim2.fromOffset(12, 105), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmMangoProg = label(farmGroup, "Mango: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmRiceProg = label(farmGroup, "Rice: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 105), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
 farmRockProg = label(farmGroup, "Rock: car 0/3500  |  you 0/120", UDim2.fromOffset(12, 132), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
 farmStatusLbl = label(farmGroup, "Walk/drive near a Mango, Rice, or Rock prompt to begin.", UDim2.fromOffset(12, 160), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
 local farmHelp = group(Farming, "CAPACITY", UDim2.fromOffset(8, 208), UDim2.new(1, -16, 0, 78))
-label(farmHelp, "Rock: 120 carried + 3,500 in trunk     ·     Mango/Rice: 60 carried", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 32), TEXT, 10, false)
+label(farmHelp, "Auto by car weight: 100kg Rice 300/Mango 200 · 250kg 750/500 · 400kg 1200/800\n700kg 2100/1400 · 1300kg 600/200 · Rock unchanged", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 40), TEXT, 10, false)
 
 local safeGroup = group(Storage, "SAFE STORAGE", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 112))
 local safeToggleBtn, safeMangoProg, safeRiceProg, safeStatusLbl
@@ -706,6 +706,9 @@ local function fmtMoney(n)
 	return s .. "$"
 end
 
+local FARM_TRUNK_CAP
+local getFarmCarState
+
 local function refresh()
 	local summary = {}
 	local srcSet = {}
@@ -814,16 +817,19 @@ local function refresh()
 	local mCheck = check("Mango")
 	local rCheck = check("Rice")
 	local rockCheck = check("Rock")
-	local mYou, mCar = mCheck.you or 0, mCheck.car or 0
-	local rYou, rCar = rCheck.you or 0, rCheck.car or 0
-	local rockYou, rockCar = rockCheck.you or 0, rockCheck.car or 0
-	local mDone = (mCar >= 1400 and mYou >= 60)
-	local rDone = (rCar >= 2100 and rYou >= 60)
-	local rockDone = (rockCar >= 3500 and rockYou >= 120)
+	local mYou = mCheck.you or 0
+	local rYou = rCheck.you or 0
+	local rockYou = rockCheck.you or 0
+	local _, mCar, mCap = getFarmCarState("Mango")
+	local _, rCar, rCap = getFarmCarState("Rice")
+	local _, rockCar, rockCap = getFarmCarState("Rock")
+	local mDone = (mCar >= mCap and mYou >= 60)
+	local rDone = (rCar >= rCap and rYou >= 60)
+	local rockDone = (rockCar >= rockCap and rockYou >= 120)
 
-	farmMangoProg.Text = string.format("Mango: car %d/1400  |  you %d/60%s", mCar, mYou, mDone and "  [DONE]" or "")
+	farmMangoProg.Text = string.format("Mango: car %d/%d  |  you %d/60%s", mCar, mCap, mYou, mDone and "  [DONE]" or "")
 	farmMangoProg.TextColor3 = mDone and SAFE_COL or CAR_COL
-	farmRiceProg.Text = string.format("Rice: car %d/2100  |  you %d/60%s", rCar, rYou, rDone and "  [DONE]" or "")
+	farmRiceProg.Text = string.format("Rice: car %d/%d  |  you %d/60%s", rCar, rCap, rYou, rDone and "  [DONE]" or "")
 	farmRiceProg.TextColor3 = rDone and SAFE_COL or CAR_COL
 	farmRockProg.Text = string.format("Rock: car %d/3500  |  you %d/120%s", rockCar, rockYou, rockDone and "  [DONE]" or "")
 	farmRockProg.TextColor3 = rockDone and SAFE_COL or CAR_COL
@@ -852,10 +858,17 @@ end
 --==================================================
 -- AUTO FARM (PRESS E ONLY, NO TP / NO FLY) + AUTO TRUNK
 --==================================================
-local FARM_TRUNK_CAP = {
+FARM_TRUNK_CAP = {
 	Mango = 1400,
 	Rice = 2100,
 	Rock = 3500,
+}
+local FARM_TRUNK_CAP_BY_WEIGHT = {
+	[100] = { Rice = 300, Mango = 200 },
+	[250] = { Rice = 750, Mango = 500 },
+	[1300] = { Rice = 600, Mango = 200 },
+	[400] = { Rice = 1200, Mango = 800 },
+	[700] = { Rice = 2100, Mango = 1400 },
 }
 local FARM_INV_CAP = 60
 local FARM_DEPOSIT_COOLDOWN = 3
@@ -986,7 +999,23 @@ local function getCarFreeSlots(car, itemName)
 	return math.floor(math.max(0, maxWeight - usedWeight) / itemW + 1e-6), maxWeight, usedWeight
 end
 
-local function pickDepositCar(itemName)
+local function getFarmTrunkCap(itemName, car)
+	if itemName == "Rock" then
+		return FARM_TRUNK_CAP.Rock
+	end
+	if car then
+		local carCfg = getCarConfig()
+		local baseName = string.match(car.Name, "^(.-)#%d+$") or car.Name
+		local maxWeight = (carCfg[baseName] and tonumber(carCfg[baseName].MaxWeight)) or 100
+		local caps = FARM_TRUNK_CAP_BY_WEIGHT[math.floor(maxWeight + 0.5)]
+		if caps and caps[itemName] then
+			return caps[itemName]
+		end
+	end
+	return FARM_TRUNK_CAP[itemName] or 0
+end
+
+local function pickDepositCar(itemName, farmTargetOnly)
 	local cars = LocalPlayer:FindFirstChild("Cars")
 	if not cars then
 		return nil, 0
@@ -1027,7 +1056,14 @@ local function pickDepositCar(itemName)
 
 	for _, car in ipairs(list) do
 		local free = getCarFreeSlots(car, itemName)
-		if free > 0 then
+		local underFarmTarget = true
+		if farmTargetOnly and itemName ~= "Rock" then
+			local st = car:FindFirstChild("Storage")
+			local value = st and st:GetAttribute(itemName)
+			local stored = (type(value) == "number") and math.floor(value) or 0
+			underFarmTarget = stored < getFarmTrunkCap(itemName, car)
+		end
+		if free > 0 and underFarmTarget then
 			return car, free
 		end
 	end
@@ -1037,6 +1073,22 @@ local function pickDepositCar(itemName)
 	return nil, 0
 end
 
+getFarmCarState = function(itemName)
+	local cap = FARM_TRUNK_CAP[itemName] or 0
+	if itemName == "Rock" then
+		return nil, getExactInCar(itemName), cap
+	end
+
+	local car = pickDepositCar(itemName, true)
+	cap = getFarmTrunkCap(itemName, car)
+	if not car then
+		return nil, getExactInCar(itemName), cap
+	end
+	local st = car:FindFirstChild("Storage")
+	local value = st and st:GetAttribute(itemName)
+	local stored = (type(value) == "number") and math.floor(value) or 0
+	return car, stored, cap
+end
 local function closeCarStorageIfOpen()
 	pcall(function()
 		local cs = PlayerGui:FindFirstChild("Car_Storage")
@@ -1171,11 +1223,11 @@ local function invokeStorageTransaction(rem, action, ...)
 	storageTxBusy = false
 	return ok, res
 end
-local function depositToTrunk(itemName, wantAmount)
+local function depositToTrunk(itemName, wantAmount, farmTargetOnly)
 	if wantAmount <= 0 then
 		return false, "Nothing to deposit"
 	end
-	local car, freeSlots = pickDepositCar(itemName)
+	local car, freeSlots = pickDepositCar(itemName, farmTargetOnly)
 	if not car then
 		return false, "No car found"
 	end
@@ -1184,6 +1236,15 @@ local function depositToTrunk(itemName, wantAmount)
 	end
 
 	local sendAmt = math.min(wantAmount, freeSlots)
+	if farmTargetOnly and itemName ~= "Rock" then
+		local st = car:FindFirstChild("Storage")
+		local value = st and st:GetAttribute(itemName)
+		local stored = (type(value) == "number") and math.floor(value) or 0
+		sendAmt = math.min(sendAmt, math.max(0, getFarmTrunkCap(itemName, car) - stored))
+		if sendAmt <= 0 then
+			return false, "Car farm target reached"
+		end
+	end
 	local rem = getRemotes()
 	if not rem or not rem.Invoke then
 		return false, "Remotes unavailable"
@@ -2142,6 +2203,27 @@ local function holdAndClickItem(itemName)
 	return true
 end
 
+local function putAwayAutoEatItem(itemName)
+	local slotNumber, slot = findHotbarItemSlot(itemName)
+	if slot and slot:GetAttribute("Active") == true then
+		local key = HOTBAR_KEY_BY_SLOT[slotNumber]
+		if key then
+			pcall(function()
+				VIM:SendKeyEvent(true, key, false, game)
+				task.wait(0.05)
+				VIM:SendKeyEvent(false, key, false, game)
+			end)
+		end
+	end
+
+	local character = LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		pcall(function()
+			humanoid:UnequipTools()
+		end)
+	end
+end
 local function autoEatTick()
 	if not autoEatEnabled then
 		return
@@ -2159,7 +2241,9 @@ local function autoEatTick()
 	if pendingAutoEat then
 		local remaining = getExactOnYou(pendingAutoEat.item)
 		if remaining < pendingAutoEat.beforeCount then
-			autoEatNotice = "Used " .. pendingAutoEat.item
+			local usedItem = pendingAutoEat.item
+			putAwayAutoEatItem(usedItem)
+			autoEatNotice = "Used and put away " .. usedItem
 			pendingAutoEat = nil
 		elseif now - pendingAutoEat.startedAt >= AUTO_EAT_WAIT_TIMEOUT then
 			autoEatNotice = "No use confirmed: " .. pendingAutoEat.item
@@ -2215,8 +2299,7 @@ local function autoFarmTick()
 
 	for _, itemName in ipairs(targets) do
 		local onYou = getExactOnYou(itemName)
-		local inCar = getExactInCar(itemName)
-		local trunkCap = FARM_TRUNK_CAP[itemName]
+		local _, inCar, trunkCap = getFarmCarState(itemName)
 		local inventoryCap = getFarmInvCap(itemName)
 
 		if lastSeenInv[itemName] ~= onYou then
@@ -2235,7 +2318,7 @@ local function autoFarmTick()
 			end
 			local needTrunk = trunkCap - inCar
 			local toDeposit = math.min(onYou, needTrunk)
-			local ok, msg = depositToTrunk(itemName, toDeposit)
+			local ok, msg = depositToTrunk(itemName, toDeposit, true)
 			farmStatusLbl.Text = msg
 			farmStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
 			if ok then
@@ -2248,7 +2331,8 @@ local function autoFarmTick()
 
 	local allDone = true
 	for _, itemName in ipairs(targets) do
-		if getExactInCar(itemName) < FARM_TRUNK_CAP[itemName] or getExactOnYou(itemName) < getFarmInvCap(itemName) then
+		local _, inCar, trunkCap = getFarmCarState(itemName)
+		if inCar < trunkCap or getExactOnYou(itemName) < getFarmInvCap(itemName) then
 			allDone = false
 			break
 		end
@@ -2267,7 +2351,8 @@ local function autoFarmTick()
 
 	local bestPrompt, bestItem, bestDist = nil, nil, math.huge
 	for _, itemName in ipairs(targets) do
-		local itemDone = getExactInCar(itemName) >= FARM_TRUNK_CAP[itemName]
+		local _, itemInCar, itemTrunkCap = getFarmCarState(itemName)
+		local itemDone = itemInCar >= itemTrunkCap
 			and getExactOnYou(itemName) >= getFarmInvCap(itemName)
 		if not itemDone then
 			local p, d = findNearbyPrompt(itemName, "Farm")
@@ -2285,8 +2370,7 @@ local function autoFarmTick()
 	end
 
 	local onYou = getExactOnYou(bestItem)
-	local inCar = getExactInCar(bestItem)
-	local trunkCap = FARM_TRUNK_CAP[bestItem]
+	local _, inCar, trunkCap = getFarmCarState(bestItem)
 	local inventoryCap = getFarmInvCap(bestItem)
 	local builtInActive, builtInTarget = getBuiltInFarmState()
 
