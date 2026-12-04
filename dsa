@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local VIM = game:GetService("VirtualInputManager")
-local VirtualUser = game:GetService("VirtualUser")
+
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -445,11 +445,14 @@ connections[#connections + 1] = Gui.DescendantAdded:Connect(function(desc)
 	end
 end)
 
+local UI_BASE_SIZE = Vector2.new(620, 448)
 local Frame = make("Frame", {
-	Name = "Main", Size = UDim2.fromOffset(620, 448),
-	Position = UDim2.new(0.5, -310, 0.5, -224),
+	Name = "Main", Size = UDim2.fromOffset(UI_BASE_SIZE.X, UI_BASE_SIZE.Y),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
 	BackgroundColor3 = BG, BorderSizePixel = 0,
 }, Gui)
+local FrameScale = make("UIScale", { Scale = 1 }, Frame)
 corner(Frame, 12)
 stroke(Frame, ACCENT, 0.4)
 
@@ -511,7 +514,7 @@ end
 local Dashboard = newPage("OVERVIEW", 1)
 local Farming = newPage("FARM", 2)
 local Storage = newPage("STORAGE", 3)
-local Food = newPage("FOOD + AFK", 4)
+local Food = newPage("FOOD", 4)
 
 local function group(parent, title, pos, size)
 	local box = make("Frame", {
@@ -557,20 +560,21 @@ local priceBadge = label(priceCard, "N/A", UDim2.new(1, -112, 0, 52), UDim2.from
 local priceDetail = label(priceCard, "Owned and craft estimate will appear here", UDim2.fromOffset(12, 91), UDim2.new(1, -24, 0, 20), MUTED, 9, false)
 
 local overviewNote = group(Dashboard, "QUICK CONTROLS", UDim2.fromOffset(8, 274), UDim2.new(1, -16, 0, 86))
-label(overviewNote, "Choose a page on the left to configure farming, storage, food, or AFK.", UDim2.fromOffset(12, 29), UDim2.new(1, -24, 0, 22), TEXT, 10, false)
+label(overviewNote, "Choose a page on the left to configure farming, storage, or food.", UDim2.fromOffset(12, 29), UDim2.new(1, -24, 0, 22), TEXT, 10, false)
 local overviewClose = button(overviewNote, "STOP SCRIPT", UDim2.new(1, -124, 1, -39), UDim2.fromOffset(112, 28), Color3.fromRGB(122, 36, 51))
 
-local farmGroup = group(Farming, "AUTO FARM  ·  PROMPT E", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 190))
+local farmGroup = group(Farming, "AUTO FARM  ·  PROMPT E", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 218))
 local farmModeBtn, farmToggleBtn
-local farmMangoProg, farmRiceProg, farmRockProg, farmStatusLbl
-farmModeBtn = button(farmGroup, "Auto: M+R+Rock", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 32), FIELD)
+local farmMangoProg, farmRiceProg, farmRockProg, farmSvibProg, farmStatusLbl
+farmModeBtn = button(farmGroup, "Auto: M+R", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 32), FIELD)
 farmToggleBtn = button(farmGroup, "START FARM", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 32), Color3.fromRGB(22, 101, 52))
 farmMangoProg = label(farmGroup, "Mango: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
 farmRiceProg = label(farmGroup, "Rice: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 105), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmRockProg = label(farmGroup, "Rock: car 0/3500  |  you 0/120", UDim2.fromOffset(12, 132), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmStatusLbl = label(farmGroup, "Walk/drive near a Mango, Rice, or Rock prompt to begin.", UDim2.fromOffset(12, 160), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
-local farmHelp = group(Farming, "CAPACITY", UDim2.fromOffset(8, 208), UDim2.new(1, -16, 0, 78))
-label(farmHelp, "Auto by car weight: 100kg Rice 300/Mango 200 · 250kg 750/500 · 400kg 1200/800\n700kg 2100/1400 · 1300kg 600/200 · Rock unchanged", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 40), TEXT, 10, false)
+farmRockProg = label(farmGroup, "Rock: car 0/auto  |  you 0/120", UDim2.fromOffset(12, 132), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmSvibProg = label(farmGroup, "Svibranium: car 0/auto  |  you 0/120", UDim2.fromOffset(12, 159), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmStatusLbl = label(farmGroup, "Walk/drive near a Mango or Rice prompt to begin.", UDim2.fromOffset(12, 186), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
+local farmHelp = group(Farming, "CAPACITY", UDim2.fromOffset(8, 234), UDim2.new(1, -16, 0, 78))
+label(farmHelp, "300kg: Mango 200 / Rice 600 / Rock + Svib 800\nRock/Svib: 100kg 500 · 250kg 1250 · 400kg 2000 · 700kg 3500", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 40), TEXT, 10, false)
 
 local safeGroup = group(Storage, "SAFE STORAGE", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 112))
 local safeToggleBtn, safeMangoProg, safeRiceProg, safeStatusLbl
@@ -587,15 +591,45 @@ craftStatusLbl = label(craftGroup, "Craft: idle", UDim2.fromOffset(12, 75), UDim
 sellStatusLbl = label(craftGroup, "Sell: idle", UDim2.fromOffset(12, 101), UDim2.new(1, -24, 0, 20), MUTED, 9, false)
 
 local foodGroup = group(Food, "AUTOMATIC NEEDS", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 132))
-local autoEatToggleBtn, antiAfkToggleBtn, autoEatStatusLbl
-autoEatToggleBtn = button(foodGroup, "START AUTO EAT", UDim2.fromOffset(12, 34), UDim2.new(0.48, -8, 0, 34), Color3.fromRGB(22, 101, 52))
-antiAfkToggleBtn = button(foodGroup, "AFK OFF", UDim2.new(0.52, -4, 0, 34), UDim2.new(0.48, -8, 0, 34), FIELD)
+local autoEatToggleBtn, autoEatStatusLbl
+autoEatToggleBtn = button(foodGroup, "START AUTO EAT", UDim2.fromOffset(12, 34), UDim2.new(1, -24, 0, 34), Color3.fromRGB(22, 101, 52))
+
 autoEatStatusLbl = label(foodGroup, "Food uses Tomyumkung · water uses Kekhuy · trigger at 50%.", UDim2.fromOffset(12, 81), UDim2.new(1, -24, 0, 35), MUTED, 9, false)
 
-local afkGroup = group(Food, "AFK MODE", UDim2.fromOffset(8, 150), UDim2.new(1, -16, 0, 88))
-label(afkGroup, "Keep AFK enabled while the script runs. The UI can be hidden with the HIDE button or RightShift.", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 42), TEXT, 9, false)
+
 
 local Footer = label(Frame, "Live updates · refresh every 1 second", UDim2.new(0, 157, 1, -19), UDim2.new(1, -170, 0, 12), MUTED, 8, false)
+local responsiveCameraConnection
+local function updateResponsiveScale()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local viewport = camera.ViewportSize
+	local margin = 24
+	local scale = math.min(
+		(viewport.X - margin * 2) / UI_BASE_SIZE.X,
+		(viewport.Y - margin * 2) / UI_BASE_SIZE.Y,
+		1
+	)
+	if UIS.TouchEnabled then
+		scale = math.min(scale, 0.9)
+	end
+	FrameScale.Scale = math.max(0.35, scale)
+	Frame.Position = UDim2.fromScale(0.5, 0.5)
+end
+
+local function bindResponsiveCamera()
+	if responsiveCameraConnection then
+		responsiveCameraConnection:Disconnect()
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		responsiveCameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+		connections[#connections + 1] = responsiveCameraConnection
+	end
+	updateResponsiveScale()
+end
+connections[#connections + 1] = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindResponsiveCamera)
+bindResponsiveCamera()
 
 local function setVisible(visible)
 	Frame.Visible = visible
@@ -708,6 +742,7 @@ end
 
 local FARM_TRUNK_CAP
 local getFarmCarState
+local getFarmCarTotalState
 
 local function refresh()
 	local summary = {}
@@ -817,21 +852,27 @@ local function refresh()
 	local mCheck = check("Mango")
 	local rCheck = check("Rice")
 	local rockCheck = check("Rock")
+	local svibCheck = check("Svibranium")
 	local mYou = mCheck.you or 0
 	local rYou = rCheck.you or 0
 	local rockYou = rockCheck.you or 0
-	local _, mCar, mCap = getFarmCarState("Mango")
-	local _, rCar, rCap = getFarmCarState("Rice")
-	local _, rockCar, rockCap = getFarmCarState("Rock")
+	local svibYou = svibCheck.you or 0
+	local mCar, mCap = getFarmCarTotalState("Mango")
+	local rCar, rCap = getFarmCarTotalState("Rice")
+	local rockCar, rockCap = getFarmCarTotalState("Rock")
+	local svibCar, svibCap = getFarmCarTotalState("Svibranium")
 	local mDone = (mCar >= mCap and mYou >= 60)
 	local rDone = (rCar >= rCap and rYou >= 60)
 	local rockDone = (rockCar >= rockCap and rockYou >= 120)
+	local svibDone = (svibCar >= svibCap and svibYou >= 120)
 
 	farmMangoProg.Text = string.format("Mango: car %d/%d  |  you %d/60%s", mCar, mCap, mYou, mDone and "  [DONE]" or "")
 	farmMangoProg.TextColor3 = mDone and SAFE_COL or CAR_COL
 	farmRiceProg.Text = string.format("Rice: car %d/%d  |  you %d/60%s", rCar, rCap, rYou, rDone and "  [DONE]" or "")
 	farmRiceProg.TextColor3 = rDone and SAFE_COL or CAR_COL
-	farmRockProg.Text = string.format("Rock: car %d/3500  |  you %d/120%s", rockCar, rockYou, rockDone and "  [DONE]" or "")
+	farmRockProg.Text = string.format("Rock: car %d/%d  |  you %d/120%s", rockCar, rockCap, rockYou, rockDone and "  [DONE]" or "")
+	farmSvibProg.Text = string.format("Svibranium: car %d/%d  |  you %d/120%s", svibCar, svibCap, svibYou, svibDone and "  [DONE]" or "")
+	farmSvibProg.TextColor3 = svibDone and SAFE_COL or CAR_COL
 	farmRockProg.TextColor3 = rockDone and SAFE_COL or CAR_COL
 
 	local srcList = {}
@@ -862,18 +903,20 @@ FARM_TRUNK_CAP = {
 	Mango = 1400,
 	Rice = 2100,
 	Rock = 3500,
+	Svibranium = 3500,
 }
 local FARM_TRUNK_CAP_BY_WEIGHT = {
-	[100] = { Rice = 300, Mango = 200 },
-	[250] = { Rice = 750, Mango = 500 },
-	[1300] = { Rice = 600, Mango = 200 },
-	[400] = { Rice = 1200, Mango = 800 },
-	[700] = { Rice = 2100, Mango = 1400 },
+	[100] = { Rice = 300, Mango = 200, Rock = 500, Svibranium = 500 },
+	[250] = { Rice = 750, Mango = 500, Rock = 1250, Svibranium = 1250 },
+	[300] = { Rice = 600, Mango = 200, Rock = 800, Svibranium = 800 },
+	[400] = { Rice = 1200, Mango = 800, Rock = 2000, Svibranium = 2000 },
+	[700] = { Rice = 2100, Mango = 1400, Rock = 3500, Svibranium = 3500 },
 }
 local FARM_INV_CAP = 60
 local FARM_DEPOSIT_COOLDOWN = 3
 local FARM_ITEM_INV_CAP = {
 	Rock = 120,
+	Svibranium = 120,
 }
 
 local function getFarmInvCap(itemName)
@@ -884,14 +927,14 @@ local SAFE_CAP = {
 	Rice = 2100,
 }
 local SAFE_INV_MAX = 60
-local FARM_MODES = { "Auto", "Mango", "Rice", "Rock" }
+local FARM_MODES = { "Auto", "Mango", "Rice", "Rock", "Svibranium" }
 local farmModeIdx = 1
 local autoFarmEnabled = false
 local autoSafeEnabled = false
 local autoCraftEnabled = false
 local autoSellEnabled = false
 local autoEatEnabled = false
-local antiAfkEnabled = true
+
 local AUTO_EAT_THRESHOLD = 50
 local AUTO_EAT_COOLDOWN = 3
 local AUTO_EAT_WAIT_TIMEOUT = 12
@@ -901,7 +944,7 @@ local autoEatNotice = ""
 local lastPromptFireAt = 0
 local lastCancelAt = 0
 local lastItemGainAt = 0
-local lastSeenInv = { Mango = -1, Rice = -1, Rock = -1 }
+local lastSeenInv = { Mango = -1, Rice = -1, Rock = -1, Svibranium = -1 }
 
 local cachedRemotes = nil
 local cachedCarConfig = nil
@@ -1000,9 +1043,7 @@ local function getCarFreeSlots(car, itemName)
 end
 
 local function getFarmTrunkCap(itemName, car)
-	if itemName == "Rock" then
-		return FARM_TRUNK_CAP.Rock
-	end
+
 	if car then
 		local carCfg = getCarConfig()
 		local baseName = string.match(car.Name, "^(.-)#%d+$") or car.Name
@@ -1057,7 +1098,7 @@ local function pickDepositCar(itemName, farmTargetOnly)
 	for _, car in ipairs(list) do
 		local free = getCarFreeSlots(car, itemName)
 		local underFarmTarget = true
-		if farmTargetOnly and itemName ~= "Rock" then
+		if farmTargetOnly then
 			local st = car:FindFirstChild("Storage")
 			local value = st and st:GetAttribute(itemName)
 			local stored = (type(value) == "number") and math.floor(value) or 0
@@ -1074,13 +1115,8 @@ local function pickDepositCar(itemName, farmTargetOnly)
 end
 
 getFarmCarState = function(itemName)
-	local cap = FARM_TRUNK_CAP[itemName] or 0
-	if itemName == "Rock" then
-		return nil, getExactInCar(itemName), cap
-	end
-
 	local car = pickDepositCar(itemName, true)
-	cap = getFarmTrunkCap(itemName, car)
+	local cap = getFarmTrunkCap(itemName, car)
 	if not car then
 		return nil, getExactInCar(itemName), cap
 	end
@@ -1088,6 +1124,30 @@ getFarmCarState = function(itemName)
 	local value = st and st:GetAttribute(itemName)
 	local stored = (type(value) == "number") and math.floor(value) or 0
 	return car, stored, cap
+end
+
+getFarmCarTotalState = function(itemName)
+	local cars = LocalPlayer:FindFirstChild("Cars")
+	if not cars then
+		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
+	end
+	local list = cars:GetChildren()
+	if #list == 0 then
+		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
+	end
+
+	local totalStored, totalTarget = 0, 0
+	for _, car in ipairs(list) do
+		local st = car:FindFirstChild("Storage")
+		if st then
+			local value = st:GetAttribute(itemName)
+			if type(value) == "number" then
+				totalStored = totalStored + math.floor(value)
+			end
+			totalTarget = totalTarget + getFarmTrunkCap(itemName, car)
+		end
+	end
+	return totalStored, totalTarget
 end
 local function closeCarStorageIfOpen()
 	pcall(function()
@@ -1236,7 +1296,7 @@ local function depositToTrunk(itemName, wantAmount, farmTargetOnly)
 	end
 
 	local sendAmt = math.min(wantAmount, freeSlots)
-	if farmTargetOnly and itemName ~= "Rock" then
+	if farmTargetOnly then
 		local st = car:FindFirstChild("Storage")
 		local value = st and st:GetAttribute(itemName)
 		local stored = (type(value) == "number") and math.floor(value) or 0
@@ -1716,15 +1776,7 @@ local function updateAutoEatButtons()
 	end
 end
 
-local function updateAntiAfkButton()
-	if antiAfkEnabled then
-		antiAfkToggleBtn.Text = "AFK ON"
-		antiAfkToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 101, 52)
-	else
-		antiAfkToggleBtn.Text = "AFK OFF"
-		antiAfkToggleBtn.BackgroundColor3 = Color3.fromRGB(75, 85, 99)
-	end
-end
+
 
 local function sellStatus(text, color)
 	sellStatusLbl.Text = text
@@ -1991,14 +2043,14 @@ end
 local function getActiveModeTargets()
 	local m = FARM_MODES[farmModeIdx]
 	if m == "Auto" then
-		return { "Mango", "Rice", "Rock" }
+		return { "Mango", "Rice" }
 	end
 	return { m }
 end
 
 local function updateFarmButtons()
 	local m = FARM_MODES[farmModeIdx]
-	farmModeBtn.Text = (m == "Auto") and "Auto: M+R+Rock" or ("Target: " .. m)
+	farmModeBtn.Text = (m == "Auto") and "Auto: M+R" or ("Target: " .. m)
 	if autoFarmEnabled then
 		farmToggleBtn.Text = "STOP FARM"
 		farmToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
@@ -2089,21 +2141,7 @@ connections[#connections + 1] = autoEatToggleBtn.MouseButton1Click:Connect(funct
 	end
 end)
 
-connections[#connections + 1] = antiAfkToggleBtn.MouseButton1Click:Connect(function()
-	antiAfkEnabled = not antiAfkEnabled
-	updateAntiAfkButton()
-end)
 
-updateAntiAfkButton()
-connections[#connections + 1] = LocalPlayer.Idled:Connect(function()
-	if not running or not antiAfkEnabled then
-		return
-	end
-	pcall(function()
-		VirtualUser:CaptureController()
-		VirtualUser:ClickButton2(Vector2.new())
-	end)
-end)
 
 local function getHudPercent(statName)
 	local hud = PlayerGui:FindFirstChild("HUD")
@@ -2319,11 +2357,20 @@ local function autoFarmTick()
 			local needTrunk = trunkCap - inCar
 			local toDeposit = math.min(onYou, needTrunk)
 			local ok, msg = depositToTrunk(itemName, toDeposit, true)
-			farmStatusLbl.Text = msg
-			farmStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
 			if ok then
+				farmStatusLbl.Text = msg
+				farmStatusLbl.TextColor3 = SAFE_COL
 				lastItemGainAt = os.clock()
 				pcall(refresh)
+			else
+				local builtInActive = getBuiltInFarmState()
+				if builtInActive then
+					cancelBuiltInFarm()
+				end
+				autoFarmEnabled = false
+				updateFarmButtons()
+				farmStatusLbl.Text = string.format("Paused: L > %s > Max/Confirm, then START", itemName)
+				farmStatusLbl.TextColor3 = CAR_COL
 			end
 			return
 		end
@@ -2364,7 +2411,7 @@ local function autoFarmTick()
 		end
 	end
 	if not bestPrompt or not bestItem then
-		farmStatusLbl.Text = "Stand near a Mango, Rice, or Rock [E] prompt (you move yourself)"
+		farmStatusLbl.Text = "Stand near a Mango or Rice [E] prompt (you move yourself)"
 		farmStatusLbl.TextColor3 = MUTED
 		return
 	end
@@ -2383,22 +2430,29 @@ local function autoFarmTick()
 		return
 	end
 
-	local now = os.clock()
 	local targetKey = norm(bestItem)
-	local needTrigger = (not builtInActive) or (builtInTarget ~= targetKey)
-	if builtInActive and builtInTarget == targetKey and (now - lastItemGainAt) > 12 then
-		cancelBuiltInFarm()
-		task.wait(0.35)
-		needTrigger = true
-		lastItemGainAt = now
-	end
+	if bestItem == "Svibranium" then
+		if not builtInActive or builtInTarget ~= targetKey then
+			farmStatusLbl.Text = "Select SVIBRANIUM in the in-game Auto Farm"
+			farmStatusLbl.TextColor3 = MUTED
+			return
+		end
+	else
+		local now = os.clock()
+		local needTrigger = (not builtInActive) or (builtInTarget ~= targetKey)
+		if builtInActive and builtInTarget == targetKey and (now - lastItemGainAt) > 12 then
+			cancelBuiltInFarm()
+			task.wait(0.35)
+			needTrigger = true
+			lastItemGainAt = now
+		end
 
-	if needTrigger and (now - lastPromptFireAt) >= 1.8 then
-		lastPromptFireAt = now
-		lastItemGainAt = now
-		triggerPrompt(bestPrompt)
+		if needTrigger and (now - lastPromptFireAt) >= 1.8 then
+			lastPromptFireAt = now
+			lastItemGainAt = now
+			triggerPrompt(bestPrompt)
+		end
 	end
-
 	if inCar < trunkCap then
 		farmStatusLbl.Text = string.format("Farming %s  ·  you %d/%d  ·  car %d/%d", bestItem, onYou, inventoryCap, inCar, trunkCap)
 	else
@@ -2417,7 +2471,7 @@ stop = function()
 	autoCraftEnabled = false
 	autoSellEnabled = false
 	autoEatEnabled = false
-	antiAfkEnabled = false
+
 	for _, c in ipairs(connections) do
 		pcall(function()
 			c:Disconnect()
