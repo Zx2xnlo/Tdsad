@@ -743,6 +743,7 @@ end
 local FARM_TRUNK_CAP
 local getFarmCarState
 local getFarmCarTotalState
+local lastFarmDisplayCarName = nil
 
 local function refresh()
 	local summary = {}
@@ -1131,23 +1132,66 @@ getFarmCarTotalState = function(itemName)
 	if not cars then
 		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
 	end
-	local list = cars:GetChildren()
-	if #list == 0 then
+
+	local spawnedSet = {}
+	local spawnedAttr = LocalPlayer:GetAttribute("SpawnedCars")
+	if type(spawnedAttr) == "string" and spawnedAttr ~= "" then
+		for name in string.gmatch(spawnedAttr, "[^,]+") do
+			name = string.gsub(name, "^%s*(.-)%s*$", "%1")
+			spawnedSet[tostring(name)] = true
+		end
+	end
+	local sys = workspace:FindFirstChild("Systems")
+	local vehicles = sys and sys:FindFirstChild("Vehicles")
+	if vehicles then
+		for _, vehicle in ipairs(vehicles:GetChildren()) do
+			if vehicle:GetAttribute("Owner") == LocalPlayer.Name then
+				spawnedSet[tostring(vehicle.Name)] = true
+				local vehicleId = vehicle:GetAttribute("CarId")
+				if vehicleId ~= nil then spawnedSet[tostring(vehicleId)] = true end
+			end
+		end
+	end
+
+	local displayCar = nil
+	for _, car in ipairs(cars:GetChildren()) do
+		local carId = car:GetAttribute("CarId")
+		if spawnedSet[tostring(car.Name)] or (carId ~= nil and spawnedSet[tostring(carId)]) then
+			displayCar = car
+			lastFarmDisplayCarName = car.Name
+			break
+		end
+	end
+
+	if not displayCar and lastFarmDisplayCarName then
+		displayCar = cars:FindFirstChild(lastFarmDisplayCarName)
+	end
+
+	if not displayCar then
+		local list = cars:GetChildren()
+		local carCfg = getCarConfig()
+		table.sort(list, function(a, b)
+			local fa = (a:GetAttribute("Favorite") == true) and 1 or 0
+			local fb = (b:GetAttribute("Favorite") == true) and 1 or 0
+			if fa ~= fb then return fa > fb end
+			local ba = string.match(a.Name, "^(.-)#%d+$") or a.Name
+			local bb = string.match(b.Name, "^(.-)#%d+$") or b.Name
+			local wa = (carCfg[ba] and tonumber(carCfg[ba].MaxWeight)) or 100
+			local wb = (carCfg[bb] and tonumber(carCfg[bb].MaxWeight)) or 100
+			return wa > wb
+		end)
+		displayCar = list[1]
+		if displayCar then lastFarmDisplayCarName = displayCar.Name end
+	end
+
+	if not displayCar then
 		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
 	end
 
-	local totalStored, totalTarget = 0, 0
-	for _, car in ipairs(list) do
-		local st = car:FindFirstChild("Storage")
-		if st then
-			local value = st:GetAttribute(itemName)
-			if type(value) == "number" then
-				totalStored = totalStored + math.floor(value)
-			end
-			totalTarget = totalTarget + getFarmTrunkCap(itemName, car)
-		end
-	end
-	return totalStored, totalTarget
+	local storage = displayCar:FindFirstChild("Storage")
+	local value = storage and storage:GetAttribute(itemName)
+	local stored = (type(value) == "number") and math.floor(value) or 0
+	return stored, getFarmTrunkCap(itemName, displayCar)
 end
 local function closeCarStorageIfOpen()
 	pcall(function()
@@ -2335,6 +2379,29 @@ local function autoFarmTick()
 
 	local targets = getActiveModeTargets()
 
+	local autoMode = FARM_MODES[farmModeIdx] == "Auto"
+	local autoDepositTarget = nil
+	if autoMode then
+		local builtInActive, builtInTarget = getBuiltInFarmState()
+		if builtInActive and (builtInTarget == norm("Mango") or builtInTarget == norm("Rice")) then
+			autoDepositTarget = builtInTarget
+		else
+			local nearestDistance = math.huge
+			for _, targetName in ipairs(targets) do
+				local _, targetInCar, targetTrunkCap = getFarmCarState(targetName)
+				local targetDone = targetInCar >= targetTrunkCap
+					and getExactOnYou(targetName) >= getFarmInvCap(targetName)
+				if not targetDone then
+					local _, distance = findNearbyPrompt(targetName, "Farm")
+					if distance < nearestDistance then
+						nearestDistance = distance
+						autoDepositTarget = norm(targetName)
+					end
+				end
+			end
+		end
+	end
+
 	for _, itemName in ipairs(targets) do
 		local onYou = getExactOnYou(itemName)
 		local _, inCar, trunkCap = getFarmCarState(itemName)
@@ -2347,7 +2414,8 @@ local function autoFarmTick()
 			lastSeenInv[itemName] = onYou
 		end
 
-		if inCar < trunkCap and onYou >= inventoryCap then
+		local canDeposit = not autoMode or norm(itemName) == autoDepositTarget
+		if canDeposit and inCar < trunkCap and onYou >= inventoryCap then
 			local cooldownLeft = FARM_DEPOSIT_COOLDOWN - (os.clock() - lastItemGainAt)
 			if cooldownLeft > 0 then
 				farmStatusLbl.Text = string.format("Waiting %.1fs before storing %s", cooldownLeft, itemName)
@@ -2357,20 +2425,11 @@ local function autoFarmTick()
 			local needTrunk = trunkCap - inCar
 			local toDeposit = math.min(onYou, needTrunk)
 			local ok, msg = depositToTrunk(itemName, toDeposit, true)
+			farmStatusLbl.Text = msg
+			farmStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
 			if ok then
-				farmStatusLbl.Text = msg
-				farmStatusLbl.TextColor3 = SAFE_COL
 				lastItemGainAt = os.clock()
 				pcall(refresh)
-			else
-				local builtInActive = getBuiltInFarmState()
-				if builtInActive then
-					cancelBuiltInFarm()
-				end
-				autoFarmEnabled = false
-				updateFarmButtons()
-				farmStatusLbl.Text = string.format("Paused: L > %s > Max/Confirm, then START", itemName)
-				farmStatusLbl.TextColor3 = CAR_COL
 			end
 			return
 		end
