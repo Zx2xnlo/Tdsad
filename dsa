@@ -2046,12 +2046,35 @@ local function autoSafeTick()
 		return
 	end
 
-	local order
 	if (safeRound and safeRound.mode) == "mr" then
-		order = { "MangoRice" }
-	else
-		order = { "Mango", "Rice" }
+		local onYou = getExactOnYou("MangoRice")
+		if onYou > 0 then
+			local amount = math.min(onYou, SAFE_INV_MAX)
+			local ok, msg = depositToSafe("MangoRice", amount)
+			safeStatusLbl.Text = msg
+			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
+			updateSafeProgress()
+			return
+		end
+		local _, inCar = pickWithdrawCar("MangoRice")
+		if inCar > 0 then
+			local amount = math.min(inCar, SAFE_INV_MAX)
+			local ok, msg = withdrawFromTrunk("MangoRice", amount)
+			safeStatusLbl.Text = msg
+			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
+			updateSafeProgress()
+			return
+		end
+		safeRound.done = true
+		updateSafeProgress()
+		safeStatusLbl.Text = "MR SAFE COMPLETE  ·  all Mango Rice stored from you & trunk"
+		safeStatusLbl.TextColor3 = SAFE_COL
+		autoSafeEnabled = false
+		updateSafeButtons()
+		return
 	end
+
+	local order = { "Mango", "Rice" }
 	local missing = {}
 
 	for _, itemName in ipairs(order) do
@@ -2160,7 +2183,7 @@ local function startSafeRound(mode)
 	}
 	autoSafeEnabled = true
 	if mode == "mr" then
-		safeStatusLbl.Text = string.format("MR Round %d  ·  storing Mango Rice %d only", safeRound.no, SAFE_CAP.MangoRice)
+		safeStatusLbl.Text = "MR SAFE  ·  storing all Mango Rice from you & trunk"
 	elseif mode == "mr_out" then
 		safeStatusLbl.Text = string.format("MR SAFE -> CAR  ·  moving Mango Rice from safe to trunk")
 	else
