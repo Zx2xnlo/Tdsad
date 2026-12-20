@@ -1,12 +1,8 @@
---==================================================
--- LRIS Counter Check v3.5 + AUTO CRAFT / SELL MANGO RICE / AUTO FARM ROCK
--- ON YOU / SAFE / CAR TRUNK + MANGO RICE PRICE + AUTO FARM (E ONLY) + AUTO SAFE
---==================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local VIM = game:GetService("VirtualInputManager")
-
+local VirtualUser = game:GetService("VirtualUser")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -377,7 +373,7 @@ local function readEconomyPrice(itemName)
 end
 
 --==================================================
--- LRIS UI · compact Neverlose-inspired layout from UI.txt
+-- LRIS UI · fixed mobile-responsive layout
 --==================================================
 local BG = Color3.fromRGB(10, 10, 18)
 local PANEL = Color3.fromRGB(18, 17, 31)
@@ -445,16 +441,60 @@ connections[#connections + 1] = Gui.DescendantAdded:Connect(function(desc)
 	end
 end)
 
-local UI_BASE_SIZE = Vector2.new(620, 448)
 local Frame = make("Frame", {
-	Name = "Main", Size = UDim2.fromOffset(UI_BASE_SIZE.X, UI_BASE_SIZE.Y),
+	Name = "Main", Size = UDim2.fromOffset(620, 448),
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.54, 0),
 	BackgroundColor3 = BG, BorderSizePixel = 0,
 }, Gui)
-local FrameScale = make("UIScale", { Scale = 1 }, Frame)
 corner(Frame, 12)
 stroke(Frame, ACCENT, 0.4)
+
+local MainScale = make("UIScale", { Scale = 0.72 }, Frame)
+
+local ReopenBtn = button(Gui, "OPEN  LRIS", UDim2.new(0.5, 0, 0.14, 0), UDim2.fromOffset(132, 42), PANEL)
+ReopenBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+ReopenBtn.Visible = false
+stroke(ReopenBtn, ACCENT, 0.25)
+local ReopenScale = make("UIScale", { Scale = 1 }, ReopenBtn)
+
+local userMoved = false
+local userResized = false
+
+local function applyResponsiveScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local isTouch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	local padW = isTouch and 32 or 64
+	local topReserve = isTouch and 84 or 72
+	local bottomReserve = isTouch and 28 or 36
+	local scaleW = (vp.X - padW) / 620
+	local scaleH = (vp.Y - topReserve - bottomReserve) / 448
+	local scale = math.clamp(math.min(scaleW, scaleH, 0.95), 0.38, 0.95)
+	if not userResized then
+		MainScale.Scale = scale
+	end
+	if not userMoved then
+		local centerY = ((topReserve + (vp.Y - bottomReserve)) * 0.5) / math.max(vp.Y, 1)
+		Frame.Position = UDim2.new(0.5, 0, math.clamp(centerY, 0.45, 0.62), 0)
+	end
+	ReopenScale.Scale = isTouch and math.clamp(scale * 1.25, 0.85, 1.15) or 1
+end
+
+applyResponsiveScale()
+connections[#connections + 1] = UIS.WindowFocused:Connect(applyResponsiveScale)
+task.spawn(function()
+	while running do
+		local cam = workspace.CurrentCamera
+		if cam then
+			local vp = cam.ViewportSize
+			if vp.X > 0 and vp.Y > 0 then
+				applyResponsiveScale()
+			end
+		end
+		task.wait(1)
+	end
+end)
 
 local Topbar = make("Frame", {
 	Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = PANEL,
@@ -470,13 +510,9 @@ make("Frame", {
 	BackgroundColor3 = ACCENT, BackgroundTransparency = 0.7, BorderSizePixel = 0,
 }, Frame)
 
-local Title = label(Topbar, "LRIS  /  FARM CONTROL", UDim2.fromOffset(15, 0), UDim2.new(1, -125, 1, 0), TEXT, 12, true)
-local HideBtn = button(Topbar, "HIDE", UDim2.new(1, -105, 0, 8), UDim2.fromOffset(46, 26), FIELD)
-local CloseBtn = button(Topbar, "CLOSE", UDim2.new(1, -53, 0, 8), UDim2.fromOffset(44, 26), Color3.fromRGB(122, 36, 51))
-
-local ReopenBtn = button(Gui, "OPEN  LRIS", UDim2.new(0.5, -62, 0.5, -18), UDim2.fromOffset(124, 36), PANEL)
-ReopenBtn.Visible = false
-stroke(ReopenBtn, ACCENT, 0.25)
+local Title = label(Topbar, "LRIS  /  FARM CONTROL", UDim2.fromOffset(15, 0), UDim2.new(1, -145, 1, 0), TEXT, 12, true)
+local HideBtn = button(Topbar, "HIDE", UDim2.new(1, -118, 0, 6), UDim2.fromOffset(54, 30), FIELD)
+local CloseBtn = button(Topbar, "CLOSE", UDim2.new(1, -58, 0, 6), UDim2.fromOffset(52, 30), Color3.fromRGB(122, 36, 51))
 
 local Sidebar = make("Frame", {
 	Position = UDim2.fromOffset(10, 54), Size = UDim2.new(0, 126, 1, -66),
@@ -498,7 +534,7 @@ local function newPage(name, index)
 		BackgroundTransparency = 1, Visible = index == 1,
 	}, Content)
 	pages[index] = page
-	local nav = button(Sidebar, name, UDim2.fromOffset(8, 39 + (index - 1) * 42), UDim2.new(1, -16, 0, 34), index == 1 and ACCENT or FIELD)
+	local nav = button(Sidebar, name, UDim2.fromOffset(8, 39 + (index - 1) * 42), UDim2.new(1, -16, 0, 36), index == 1 and ACCENT or FIELD)
 	nav.TextXAlignment = Enum.TextXAlignment.Left
 	nav.Text = "   " .. name
 	navButtons[index] = nav
@@ -514,7 +550,7 @@ end
 local Dashboard = newPage("OVERVIEW", 1)
 local Farming = newPage("FARM", 2)
 local Storage = newPage("STORAGE", 3)
-local Food = newPage("FOOD", 4)
+local Food = newPage("FOOD + AFK", 4)
 
 local function group(parent, title, pos, size)
 	local box = make("Frame", {
@@ -528,8 +564,8 @@ local function group(parent, title, pos, size)
 end
 
 local cards = {}
-local function makeCounterCard(index, itemName, x)
-	local card = group(Dashboard, "ITEM COUNTER", UDim2.fromOffset(x, 8), UDim2.fromOffset(216, 124))
+local function makeCounterCard(index, itemName, pos, size)
+	local card = group(Dashboard, "ITEM COUNTER", pos, size)
 	local box = make("TextBox", {
 		Position = UDim2.fromOffset(12, 29), Size = UDim2.new(1, -24, 0, 24),
 		BackgroundColor3 = FIELD, BorderSizePixel = 0,
@@ -542,16 +578,16 @@ local function makeCounterCard(index, itemName, x)
 	local headings = { "ON YOU", "SAFE", "IN CAR" }
 	local valueLabels = {}
 	for i, heading in ipairs(headings) do
-		local w = 64
-		local px = 12 + (i - 1) * 66
-		label(card, heading, UDim2.fromOffset(px, 60), UDim2.fromOffset(w, 14), MUTED, 8, true)
-		valueLabels[i] = label(card, "-", UDim2.fromOffset(px, 76), UDim2.fromOffset(w, 24), i == 2 and SAFE_COL or (i == 3 and CAR_COL or TEXT), 15, true)
+		local colPos = UDim2.new((i - 1) / 3, 10, 0, 60)
+		local colSize = UDim2.new(1 / 3, -12, 0, 14)
+		label(card, heading, colPos, colSize, MUTED, 8, true)
+		valueLabels[i] = label(card, "-", UDim2.new((i - 1) / 3, 10, 0, 76), UDim2.new(1 / 3, -12, 0, 24), i == 2 and SAFE_COL or (i == 3 and CAR_COL or TEXT), 14, true)
 	end
 	local detail = label(card, "Waiting for item data", UDim2.fromOffset(12, 103), UDim2.new(1, -24, 0, 15), MUTED, 8, false)
 	cards[index] = { box = boxRef, you = valueLabels[1], safe = valueLabels[2], car = valueLabels[3], detail = detail }
 end
-makeCounterCard(1, "Mango", 8)
-makeCounterCard(2, "Rice", 234)
+makeCounterCard(1, "Mango", UDim2.new(0, 8, 0, 8), UDim2.new(0.5, -12, 0, 124))
+makeCounterCard(2, "Rice", UDim2.new(0.5, 4, 0, 8), UDim2.new(0.5, -12, 0, 124))
 
 local priceCard = group(Dashboard, "MANGO RICE · MARKET PRICE", UDim2.fromOffset(8, 142), UDim2.new(1, -16, 0, 124))
 local priceRange = label(priceCard, "", UDim2.fromOffset(12, 30), UDim2.new(1, -150, 0, 17), MUTED, 9, false)
@@ -560,76 +596,49 @@ local priceBadge = label(priceCard, "N/A", UDim2.new(1, -112, 0, 52), UDim2.from
 local priceDetail = label(priceCard, "Owned and craft estimate will appear here", UDim2.fromOffset(12, 91), UDim2.new(1, -24, 0, 20), MUTED, 9, false)
 
 local overviewNote = group(Dashboard, "QUICK CONTROLS", UDim2.fromOffset(8, 274), UDim2.new(1, -16, 0, 86))
-label(overviewNote, "Choose a page on the left to configure farming, storage, or food.", UDim2.fromOffset(12, 29), UDim2.new(1, -24, 0, 22), TEXT, 10, false)
-local overviewClose = button(overviewNote, "STOP SCRIPT", UDim2.new(1, -124, 1, -39), UDim2.fromOffset(112, 28), Color3.fromRGB(122, 36, 51))
+label(overviewNote, "Choose a page on the left to configure farming, storage, food, or AFK.", UDim2.fromOffset(12, 29), UDim2.new(1, -148, 0, 44), TEXT, 10, false)
+local overviewClose = button(overviewNote, "STOP SCRIPT", UDim2.new(1, -124, 1, -44), UDim2.fromOffset(112, 32), Color3.fromRGB(122, 36, 51))
 
-local farmGroup = group(Farming, "AUTO FARM  ·  PROMPT E", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 218))
+local farmGroup = group(Farming, "AUTO FARM  ·  PROMPT E", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 216))
 local farmModeBtn, farmToggleBtn
 local farmMangoProg, farmRiceProg, farmRockProg, farmSvibProg, farmStatusLbl
-farmModeBtn = button(farmGroup, "Auto: M+R", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 32), FIELD)
-farmToggleBtn = button(farmGroup, "START FARM", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 32), Color3.fromRGB(22, 101, 52))
-farmMangoProg = label(farmGroup, "Mango: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmRiceProg = label(farmGroup, "Rice: car 0/auto  |  you 0/60", UDim2.fromOffset(12, 105), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmRockProg = label(farmGroup, "Rock: car 0/auto  |  you 0/120", UDim2.fromOffset(12, 132), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmSvibProg = label(farmGroup, "Svibranium: car 0/auto  |  you 0/120", UDim2.fromOffset(12, 159), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
-farmStatusLbl = label(farmGroup, "Walk/drive near a Mango or Rice prompt to begin.", UDim2.fromOffset(12, 186), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
+farmModeBtn = button(farmGroup, "Auto: M+R", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 34), FIELD)
+farmToggleBtn = button(farmGroup, "START FARM", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 34), Color3.fromRGB(22, 101, 52))
+farmMangoProg = label(farmGroup, "Mango: car 0/1400  |  you 0/60", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmRiceProg = label(farmGroup, "Rice: car 0/2100  |  you 0/60", UDim2.fromOffset(12, 103), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmRockProg = label(farmGroup, "Rock: car 0/3500  |  you 0/120", UDim2.fromOffset(12, 128), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmSvibProg = label(farmGroup, "Svibranium: car 0/3500  |  you 0/120", UDim2.fromOffset(12, 153), UDim2.new(1, -24, 0, 20), CAR_COL, 10, true)
+farmStatusLbl = label(farmGroup, "Walk/drive near a Mango, Rice, Rock, or Svibranium prompt to begin.", UDim2.fromOffset(12, 178), UDim2.new(1, -24, 0, 30), MUTED, 9, false)
 local farmHelp = group(Farming, "CAPACITY", UDim2.fromOffset(8, 234), UDim2.new(1, -16, 0, 78))
-label(farmHelp, "300kg: Mango 200 / Rice 600 / Rock + Svib 800\nRock/Svib: 100kg 500 · 250kg 1250 · 400kg 2000 · 700kg 3500", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 40), TEXT, 10, false)
+label(farmHelp, "Rock / Svibranium: 120 carried + 3,500 trunk  ·  Mango/Rice: 60 carried", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 32), TEXT, 10, false)
 
-local safeGroup = group(Storage, "SAFE STORAGE", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 112))
-local safeToggleBtn, safeMangoProg, safeRiceProg, safeStatusLbl
-safeToggleBtn = button(safeGroup, "START SAFE", UDim2.fromOffset(12, 34), UDim2.fromOffset(148, 32), Color3.fromRGB(22, 101, 52))
-safeMangoProg = label(safeGroup, "Mango: safe 0/1400", UDim2.fromOffset(174, 31), UDim2.new(1, -186, 0, 20), CAR_COL, 9, true)
-safeRiceProg = label(safeGroup, "Rice: safe 0/2100", UDim2.fromOffset(174, 55), UDim2.new(1, -186, 0, 20), CAR_COL, 9, true)
-safeStatusLbl = label(safeGroup, "Walk to the safe, then start storage.", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
+local safeGroup = group(Storage, "SAFE STORAGE", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 160))
+local safeToggleBtn, safeMrToggleBtn, safeMrOutToggleBtn, safeMrProg, safeMangoProg, safeRiceProg, safeStatusLbl
+safeToggleBtn = button(safeGroup, "START SAFE", UDim2.fromOffset(12, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(22, 101, 52))
+safeMrToggleBtn = button(safeGroup, "START MR SAFE", UDim2.new(0.34, 4, 0, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(180, 83, 9))
+safeMrOutToggleBtn = button(safeGroup, "MR SAFE -> CAR", UDim2.new(0.68, -4, 0, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(37, 99, 235))
+safeMrProg = label(safeGroup, "Mango Rice  ·  720 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 68), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
+safeMangoProg = label(safeGroup, "Mango  ·  1400 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 88), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
+safeRiceProg = label(safeGroup, "Rice  ·  2100 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 108), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
+safeStatusLbl = label(safeGroup, "START SAFE: M 1400 + R 2100  ·  START MR SAFE: only MR 720 per round.", UDim2.fromOffset(12, 130), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
 
-local craftGroup = group(Storage, "CRAFT + SELL", UDim2.fromOffset(8, 130), UDim2.new(1, -16, 0, 138))
+local craftGroup = group(Storage, "CRAFT + SELL", UDim2.fromOffset(8, 178), UDim2.new(1, -16, 0, 138))
 local craftToggleBtn, sellToggleBtn, craftStatusLbl, sellStatusLbl
-craftToggleBtn = button(craftGroup, "START CRAFT", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 32), Color3.fromRGB(22, 101, 52))
-sellToggleBtn = button(craftGroup, "START SELL", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 32), Color3.fromRGB(22, 101, 52))
+craftToggleBtn = button(craftGroup, "START CRAFT", UDim2.fromOffset(12, 32), UDim2.new(0.48, -8, 0, 34), Color3.fromRGB(22, 101, 52))
+sellToggleBtn = button(craftGroup, "START SELL", UDim2.new(0.52, -4, 0, 32), UDim2.new(0.48, -8, 0, 34), Color3.fromRGB(22, 101, 52))
 craftStatusLbl = label(craftGroup, "Craft: idle", UDim2.fromOffset(12, 75), UDim2.new(1, -24, 0, 20), MUTED, 9, false)
 sellStatusLbl = label(craftGroup, "Sell: idle", UDim2.fromOffset(12, 101), UDim2.new(1, -24, 0, 20), MUTED, 9, false)
 
 local foodGroup = group(Food, "AUTOMATIC NEEDS", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 132))
-local autoEatToggleBtn, autoEatStatusLbl
-autoEatToggleBtn = button(foodGroup, "START AUTO EAT", UDim2.fromOffset(12, 34), UDim2.new(1, -24, 0, 34), Color3.fromRGB(22, 101, 52))
-
+local autoEatToggleBtn, antiAfkToggleBtn, autoEatStatusLbl
+autoEatToggleBtn = button(foodGroup, "START AUTO EAT", UDim2.fromOffset(12, 34), UDim2.new(0.48, -8, 0, 36), Color3.fromRGB(22, 101, 52))
+antiAfkToggleBtn = button(foodGroup, "AFK OFF", UDim2.new(0.52, -4, 0, 34), UDim2.new(0.48, -8, 0, 36), FIELD)
 autoEatStatusLbl = label(foodGroup, "Food uses Tomyumkung · water uses Kekhuy · trigger at 50%.", UDim2.fromOffset(12, 81), UDim2.new(1, -24, 0, 35), MUTED, 9, false)
 
-
+local afkGroup = group(Food, "AFK MODE", UDim2.fromOffset(8, 150), UDim2.new(1, -16, 0, 88))
+label(afkGroup, "Keep AFK enabled while the script runs. The UI can be hidden with the HIDE button or RightShift.", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 42), TEXT, 9, false)
 
 local Footer = label(Frame, "Live updates · refresh every 1 second", UDim2.new(0, 157, 1, -19), UDim2.new(1, -170, 0, 12), MUTED, 8, false)
-local responsiveCameraConnection
-local function updateResponsiveScale()
-	local camera = workspace.CurrentCamera
-	if not camera then return end
-	local viewport = camera.ViewportSize
-	local margin = 24
-	local scale = math.min(
-		(viewport.X - margin * 2) / UI_BASE_SIZE.X,
-		(viewport.Y - margin * 2) / UI_BASE_SIZE.Y,
-		1
-	)
-	if UIS.TouchEnabled then
-		scale = math.min(scale, 0.9)
-	end
-	FrameScale.Scale = math.max(0.35, scale)
-	Frame.Position = UDim2.fromScale(0.5, 0.5)
-end
-
-local function bindResponsiveCamera()
-	if responsiveCameraConnection then
-		responsiveCameraConnection:Disconnect()
-	end
-	local camera = workspace.CurrentCamera
-	if camera then
-		responsiveCameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
-		connections[#connections + 1] = responsiveCameraConnection
-	end
-	updateResponsiveScale()
-end
-connections[#connections + 1] = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindResponsiveCamera)
-bindResponsiveCamera()
 
 local function setVisible(visible)
 	Frame.Visible = visible
@@ -658,15 +667,15 @@ end)
 connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
 	if reopenDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 		local delta = input.Position - reopenDragStart
-		if delta.Magnitude > 4 then reopenMoved = true end
+		if delta.Magnitude > 6 then reopenMoved = true end
 		if reopenMoved then
 			local camera = workspace.CurrentCamera
 			if camera then
 				local viewport = camera.ViewportSize
 				local x = reopenStartPos.X.Scale * viewport.X + reopenStartPos.X.Offset + delta.X
 				local y = reopenStartPos.Y.Scale * viewport.Y + reopenStartPos.Y.Offset + delta.Y
-				x = math.clamp(x, 0, math.max(0, viewport.X - ReopenBtn.AbsoluteSize.X))
-				y = math.clamp(y, 0, math.max(0, viewport.Y - ReopenBtn.AbsoluteSize.Y))
+				x = math.clamp(x, 24, math.max(24, viewport.X - 24))
+				y = math.clamp(y, 24, math.max(24, viewport.Y - 24))
 				ReopenBtn.Position = UDim2.fromOffset(x, y)
 			else
 				ReopenBtn.Position = UDim2.new(
@@ -695,6 +704,7 @@ local dragging, dragStart, startPos = false, nil, nil
 connections[#connections + 1] = Topbar.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		dragging, dragStart, startPos = true, input.Position, Frame.Position
+		userMoved = true
 		connections[#connections + 1] = input.Changed:Connect(function()
 			if input.UserInputState == Enum.UserInputState.End then dragging = false end
 		end)
@@ -704,6 +714,38 @@ connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
 	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 		local delta = input.Position - dragStart
 		Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- Resize the window from the bottom-right corner handle.
+local ResizeHandle = make("TextButton", {
+	Name = "ResizeHandle",
+	Size = UDim2.fromOffset(22, 22),
+	Position = UDim2.new(1, -22, 1, -22),
+	BackgroundTransparency = 1,
+	Text = "◢",
+	Font = Enum.Font.GothamBold,
+	TextSize = 14,
+	TextColor3 = MUTED,
+	AutoButtonColor = false,
+	ZIndex = 10,
+}, Frame)
+
+local resizing, resizeStart, startScale = false, nil, MainScale.Scale
+connections[#connections + 1] = ResizeHandle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		resizing, resizeStart, startScale = true, input.Position, MainScale.Scale
+		userResized = true
+		connections[#connections + 1] = input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then resizing = false end
+		end)
+	end
+end)
+connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
+	if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - resizeStart
+		local scaleDelta = (delta.X / 620 + delta.Y / 448) * 0.5
+		MainScale.Scale = math.clamp(startScale + scaleDelta, 0.35, 1.5)
 	end
 end)
 
@@ -740,10 +782,7 @@ local function fmtMoney(n)
 	return s .. "$"
 end
 
-local FARM_TRUNK_CAP
-local getFarmCarState
-local getFarmCarTotalState
-local lastFarmDisplayCarName = nil
+local getFarmTrunkCap
 
 local function refresh()
 	local summary = {}
@@ -776,9 +815,9 @@ local function refresh()
 		elseif r.youSrc == "window" or r.youSrc == "data" then
 			notes[#notes + 1] = "on you src: " .. r.youSrc
 		end
-		if srcSet.safe == nil and r.safe ~= nil then srcSet.safe = "safe" end
-		if srcSet.car == nil and r.carSrc == "attr" then srcSet.car = "car" end
-		if srcSet.you == nil and r.youSrc ~= nil then srcSet.you = r.youSrc end
+		if safeSrc == nil and r.safe ~= nil then safeSrc = "safe" end
+		if carSrc == nil and r.carSrc == "attr" then carSrc = "car" end
+		if youSrc == nil and r.youSrc ~= nil then youSrc = r.youSrc end
 		c.detail.Text = table.concat(notes, "  ·  ")
 
 		summary[#summary + 1] = name
@@ -854,27 +893,25 @@ local function refresh()
 	local rCheck = check("Rice")
 	local rockCheck = check("Rock")
 	local svibCheck = check("Svibranium")
-	local mYou = mCheck.you or 0
-	local rYou = rCheck.you or 0
-	local rockYou = rockCheck.you or 0
-	local svibYou = svibCheck.you or 0
-	local mCar, mCap = getFarmCarTotalState("Mango")
-	local rCar, rCap = getFarmCarTotalState("Rice")
-	local rockCar, rockCap = getFarmCarTotalState("Rock")
-	local svibCar, svibCap = getFarmCarTotalState("Svibranium")
-	local mDone = (mCar >= mCap and mYou >= 60)
-	local rDone = (rCar >= rCap and rYou >= 60)
-	local rockDone = (rockCar >= rockCap and rockYou >= 120)
-	local svibDone = (svibCar >= svibCap and svibYou >= 120)
+	local mYou, mCar = mCheck.you or 0, mCheck.car or 0
+	local rYou, rCar = rCheck.you or 0, rCheck.car or 0
+	local rockYou, rockCar = rockCheck.you or 0, rockCheck.car or 0
+	local svibYou, svibCar = svibCheck.you or 0, svibCheck.car or 0
+	local mTrunkCap = getFarmTrunkCap("Mango")
+	local rTrunkCap = getFarmTrunkCap("Rice")
+	local mDone = (mCar >= mTrunkCap and mYou >= 60)
+	local rDone = (rCar >= rTrunkCap and rYou >= 60)
+	local rockDone = (rockCar >= 3500 and rockYou >= 120)
+	local svibDone = (svibCar >= 3500 and svibYou >= 120)
 
-	farmMangoProg.Text = string.format("Mango: car %d/%d  |  you %d/60%s", mCar, mCap, mYou, mDone and "  [DONE]" or "")
+	farmMangoProg.Text = string.format("Mango: car %d/%d  |  you %d/60%s", mCar, mTrunkCap, mYou, mDone and "  [DONE]" or "")
 	farmMangoProg.TextColor3 = mDone and SAFE_COL or CAR_COL
-	farmRiceProg.Text = string.format("Rice: car %d/%d  |  you %d/60%s", rCar, rCap, rYou, rDone and "  [DONE]" or "")
+	farmRiceProg.Text = string.format("Rice: car %d/%d  |  you %d/60%s", rCar, rTrunkCap, rYou, rDone and "  [DONE]" or "")
 	farmRiceProg.TextColor3 = rDone and SAFE_COL or CAR_COL
-	farmRockProg.Text = string.format("Rock: car %d/%d  |  you %d/120%s", rockCar, rockCap, rockYou, rockDone and "  [DONE]" or "")
-	farmSvibProg.Text = string.format("Svibranium: car %d/%d  |  you %d/120%s", svibCar, svibCap, svibYou, svibDone and "  [DONE]" or "")
-	farmSvibProg.TextColor3 = svibDone and SAFE_COL or CAR_COL
+	farmRockProg.Text = string.format("Rock: car %d/3500  |  you %d/120%s", rockCar, rockYou, rockDone and "  [DONE]" or "")
 	farmRockProg.TextColor3 = rockDone and SAFE_COL or CAR_COL
+	farmSvibProg.Text = string.format("Svibranium: car %d/3500  |  you %d/120%s", svibCar, svibYou, svibDone and "  [DONE]" or "")
+	farmSvibProg.TextColor3 = svibDone and SAFE_COL or CAR_COL
 
 	local srcList = {}
 	for _, k in ipairs({ "you", "safe", "car" }) do
@@ -900,21 +937,13 @@ end
 --==================================================
 -- AUTO FARM (PRESS E ONLY, NO TP / NO FLY) + AUTO TRUNK
 --==================================================
-FARM_TRUNK_CAP = {
+local FARM_TRUNK_CAP = {
 	Mango = 1400,
 	Rice = 2100,
 	Rock = 3500,
 	Svibranium = 3500,
 }
-local FARM_TRUNK_CAP_BY_WEIGHT = {
-	[100] = { Rice = 300, Mango = 200, Rock = 500, Svibranium = 500 },
-	[250] = { Rice = 750, Mango = 500, Rock = 1250, Svibranium = 1250 },
-	[300] = { Rice = 600, Mango = 200, Rock = 800, Svibranium = 800 },
-	[400] = { Rice = 1200, Mango = 800, Rock = 2000, Svibranium = 2000 },
-	[700] = { Rice = 2100, Mango = 1400, Rock = 3500, Svibranium = 3500 },
-}
 local FARM_INV_CAP = 60
-local FARM_DEPOSIT_COOLDOWN = 3
 local FARM_ITEM_INV_CAP = {
 	Rock = 120,
 	Svibranium = 120,
@@ -923,19 +952,24 @@ local FARM_ITEM_INV_CAP = {
 local function getFarmInvCap(itemName)
 	return FARM_ITEM_INV_CAP[itemName] or FARM_INV_CAP
 end
+getFarmTrunkCap = function(itemName)
+	return FARM_TRUNK_CAP[itemName] or 0
+end
 local SAFE_CAP = {
 	Mango = 1400,
 	Rice = 2100,
+	MangoRice = 720,
 }
 local SAFE_INV_MAX = 60
+local safeRound = nil
 local FARM_MODES = { "Auto", "Mango", "Rice", "Rock", "Svibranium" }
 local farmModeIdx = 1
 local autoFarmEnabled = false
 local autoSafeEnabled = false
 local autoCraftEnabled = false
 local autoSellEnabled = false
-local autoEatEnabled = false
-
+local autoEatEnabled = true
+local antiAfkEnabled = true
 local AUTO_EAT_THRESHOLD = 50
 local AUTO_EAT_COOLDOWN = 3
 local AUTO_EAT_WAIT_TIMEOUT = 12
@@ -1043,21 +1077,7 @@ local function getCarFreeSlots(car, itemName)
 	return math.floor(math.max(0, maxWeight - usedWeight) / itemW + 1e-6), maxWeight, usedWeight
 end
 
-local function getFarmTrunkCap(itemName, car)
-
-	if car then
-		local carCfg = getCarConfig()
-		local baseName = string.match(car.Name, "^(.-)#%d+$") or car.Name
-		local maxWeight = (carCfg[baseName] and tonumber(carCfg[baseName].MaxWeight)) or 100
-		local caps = FARM_TRUNK_CAP_BY_WEIGHT[math.floor(maxWeight + 0.5)]
-		if caps and caps[itemName] then
-			return caps[itemName]
-		end
-	end
-	return FARM_TRUNK_CAP[itemName] or 0
-end
-
-local function pickDepositCar(itemName, farmTargetOnly)
+local function pickDepositCar(itemName)
 	local cars = LocalPlayer:FindFirstChild("Cars")
 	if not cars then
 		return nil, 0
@@ -1098,14 +1118,7 @@ local function pickDepositCar(itemName, farmTargetOnly)
 
 	for _, car in ipairs(list) do
 		local free = getCarFreeSlots(car, itemName)
-		local underFarmTarget = true
-		if farmTargetOnly then
-			local st = car:FindFirstChild("Storage")
-			local value = st and st:GetAttribute(itemName)
-			local stored = (type(value) == "number") and math.floor(value) or 0
-			underFarmTarget = stored < getFarmTrunkCap(itemName, car)
-		end
-		if free > 0 and underFarmTarget then
+		if free > 0 then
 			return car, free
 		end
 	end
@@ -1115,84 +1128,6 @@ local function pickDepositCar(itemName, farmTargetOnly)
 	return nil, 0
 end
 
-getFarmCarState = function(itemName)
-	local car = pickDepositCar(itemName, true)
-	local cap = getFarmTrunkCap(itemName, car)
-	if not car then
-		return nil, getExactInCar(itemName), cap
-	end
-	local st = car:FindFirstChild("Storage")
-	local value = st and st:GetAttribute(itemName)
-	local stored = (type(value) == "number") and math.floor(value) or 0
-	return car, stored, cap
-end
-
-getFarmCarTotalState = function(itemName)
-	local cars = LocalPlayer:FindFirstChild("Cars")
-	if not cars then
-		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
-	end
-
-	local spawnedSet = {}
-	local spawnedAttr = LocalPlayer:GetAttribute("SpawnedCars")
-	if type(spawnedAttr) == "string" and spawnedAttr ~= "" then
-		for name in string.gmatch(spawnedAttr, "[^,]+") do
-			name = string.gsub(name, "^%s*(.-)%s*$", "%1")
-			spawnedSet[tostring(name)] = true
-		end
-	end
-	local sys = workspace:FindFirstChild("Systems")
-	local vehicles = sys and sys:FindFirstChild("Vehicles")
-	if vehicles then
-		for _, vehicle in ipairs(vehicles:GetChildren()) do
-			if vehicle:GetAttribute("Owner") == LocalPlayer.Name then
-				spawnedSet[tostring(vehicle.Name)] = true
-				local vehicleId = vehicle:GetAttribute("CarId")
-				if vehicleId ~= nil then spawnedSet[tostring(vehicleId)] = true end
-			end
-		end
-	end
-
-	local displayCar = nil
-	for _, car in ipairs(cars:GetChildren()) do
-		local carId = car:GetAttribute("CarId")
-		if spawnedSet[tostring(car.Name)] or (carId ~= nil and spawnedSet[tostring(carId)]) then
-			displayCar = car
-			lastFarmDisplayCarName = car.Name
-			break
-		end
-	end
-
-	if not displayCar and lastFarmDisplayCarName then
-		displayCar = cars:FindFirstChild(lastFarmDisplayCarName)
-	end
-
-	if not displayCar then
-		local list = cars:GetChildren()
-		local carCfg = getCarConfig()
-		table.sort(list, function(a, b)
-			local fa = (a:GetAttribute("Favorite") == true) and 1 or 0
-			local fb = (b:GetAttribute("Favorite") == true) and 1 or 0
-			if fa ~= fb then return fa > fb end
-			local ba = string.match(a.Name, "^(.-)#%d+$") or a.Name
-			local bb = string.match(b.Name, "^(.-)#%d+$") or b.Name
-			local wa = (carCfg[ba] and tonumber(carCfg[ba].MaxWeight)) or 100
-			local wb = (carCfg[bb] and tonumber(carCfg[bb].MaxWeight)) or 100
-			return wa > wb
-		end)
-		displayCar = list[1]
-		if displayCar then lastFarmDisplayCarName = displayCar.Name end
-	end
-
-	if not displayCar then
-		return getExactInCar(itemName), FARM_TRUNK_CAP[itemName] or 0
-	end
-
-	local storage = displayCar:FindFirstChild("Storage")
-	local value = storage and storage:GetAttribute(itemName)
-	local stored = (type(value) == "number") and math.floor(value) or 0
-	return stored, getFarmTrunkCap(itemName, displayCar)
-end
 local function closeCarStorageIfOpen()
 	pcall(function()
 		local cs = PlayerGui:FindFirstChild("Car_Storage")
@@ -1301,37 +1236,11 @@ local function cancelBuiltInFarm()
 	end)
 end
 
-local STORAGE_TX_COOLDOWN = 3
-local lastStorageTxAt = nil
-local storageTxBusy = false
-
-local function invokeStorageTransaction(rem, action, ...)
-	while storageTxBusy do
-		task.wait(0.05)
-	end
-	storageTxBusy = true
-
-	local okWait, waitErr = pcall(function()
-		local remaining = lastStorageTxAt and (STORAGE_TX_COOLDOWN - (os.clock() - lastStorageTxAt)) or 0
-		if remaining > 0 then
-			task.wait(remaining)
-		end
-	end)
-	if not okWait then
-		storageTxBusy = false
-		return false, waitErr
-	end
-
-	local ok, res = pcall(rem.Invoke, "_storage_tx", action, ...)
-	lastStorageTxAt = os.clock()
-	storageTxBusy = false
-	return ok, res
-end
-local function depositToTrunk(itemName, wantAmount, farmTargetOnly)
+local function depositToTrunk(itemName, wantAmount)
 	if wantAmount <= 0 then
 		return false, "Nothing to deposit"
 	end
-	local car, freeSlots = pickDepositCar(itemName, farmTargetOnly)
+	local car, freeSlots = pickDepositCar(itemName)
 	if not car then
 		return false, "No car found"
 	end
@@ -1340,21 +1249,12 @@ local function depositToTrunk(itemName, wantAmount, farmTargetOnly)
 	end
 
 	local sendAmt = math.min(wantAmount, freeSlots)
-	if farmTargetOnly then
-		local st = car:FindFirstChild("Storage")
-		local value = st and st:GetAttribute(itemName)
-		local stored = (type(value) == "number") and math.floor(value) or 0
-		sendAmt = math.min(sendAmt, math.max(0, getFarmTrunkCap(itemName, car) - stored))
-		if sendAmt <= 0 then
-			return false, "Car farm target reached"
-		end
-	end
 	local rem = getRemotes()
 	if not rem or not rem.Invoke then
 		return false, "Remotes unavailable"
 	end
 
-	local ok, res = invokeStorageTransaction(rem, "Deposit", car.Name, itemName, sendAmt)
+	local ok, res = pcall(rem.Invoke, "_storage_tx", "Deposit", car.Name, itemName, sendAmt)
 	if ok and res then
 		return true, string.format("Deposited %d %s -> %s", sendAmt, itemName, car.Name)
 	end
@@ -1363,7 +1263,7 @@ local function depositToTrunk(itemName, wantAmount, farmTargetOnly)
 	if stPrompt then
 		triggerPrompt(stPrompt)
 		task.wait(0.5)
-		local ok2, res2 = invokeStorageTransaction(rem, "Deposit", car.Name, itemName, sendAmt)
+		local ok2, res2 = pcall(rem.Invoke, "_storage_tx", "Deposit", car.Name, itemName, sendAmt)
 		closeCarStorageIfOpen()
 		if ok2 and res2 then
 			return true, string.format("Deposited %d %s -> %s", sendAmt, itemName, car.Name)
@@ -1463,6 +1363,41 @@ local function depositToSafe(itemName, amount)
 	return false, "Stand next to the safe so it can store"
 end
 
+local function withdrawFromSafe(itemName, amount)
+	if amount <= 0 then
+		return false, "Nothing to withdraw"
+	end
+	local rem = getRemotes()
+	if not rem or not rem.Invoke then
+		return false, "Remotes unavailable"
+	end
+
+	local function tryWithdraw()
+		local beforeYou = getExactOnYou(itemName)
+		local beforeSafe = getExactInSafe(itemName)
+		local ok, res = pcall(rem.Invoke, "_vault_tx", "Withdraw", itemName, amount)
+		task.wait(0.25)
+		if safeTransferLanded(itemName, beforeYou, beforeSafe, false) or (ok and res) then
+			return true
+		end
+		return false
+	end
+
+	if tryWithdraw() then
+		return true, string.format("Withdrew %d %s from safe", amount, itemName)
+	end
+
+	local prompt = findNearbyVault()
+	if prompt then
+		triggerPrompt(prompt)
+		task.wait(0.45)
+		if tryWithdraw() then
+			return true, string.format("Withdrew %d %s from safe", amount, itemName)
+		end
+	end
+	return false, "Stand next to the safe so it can withdraw"
+end
+
 local function withdrawFromTrunk(itemName, amount)
 	local car, have = pickWithdrawCar(itemName)
 	if not car or have <= 0 then
@@ -1474,7 +1409,7 @@ local function withdrawFromTrunk(itemName, amount)
 		return false, "Remotes unavailable"
 	end
 	local beforeYou = getExactOnYou(itemName)
-	local ok, res = invokeStorageTransaction(rem, "Withdraw", car.Name, itemName, sendAmt)
+	local ok, res = pcall(rem.Invoke, "_storage_tx", "Withdraw", car.Name, itemName, sendAmt)
 	task.wait(0.25)
 	if safeTransferLanded(itemName, beforeYou, 0, false) or (ok and res) then
 		return true, string.format("Took %d %s from %s", sendAmt, itemName, car.Name)
@@ -1562,6 +1497,10 @@ local function openCraftTable()
 		task.wait(0.2)
 		gui, group, main = craftGuiMain()
 		if gui and gui.Enabled and group and group.Visible then
+			task.wait(1)
+			if not autoCraftEnabled then
+				return false, "Stopped"
+			end
 			return true
 		end
 		if not autoCraftEnabled then
@@ -1820,7 +1759,19 @@ local function updateAutoEatButtons()
 	end
 end
 
+local function updateAntiAfkButton()
+	if antiAfkEnabled then
+		antiAfkToggleBtn.Text = "AFK ON"
+		antiAfkToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 101, 52)
+	else
+		antiAfkToggleBtn.Text = "AFK OFF"
+		antiAfkToggleBtn.BackgroundColor3 = Color3.fromRGB(75, 85, 99)
+	end
+end
 
+updateAutoEatButtons()
+autoEatStatusLbl.Text = "Watching Hunger (food) and Brain (water) · auto-use at 50%"
+autoEatStatusLbl.TextColor3 = SAFE_COL
 
 local function sellStatus(text, color)
 	sellStatusLbl.Text = text
@@ -1991,27 +1942,67 @@ local function autoSellTick()
 end
 
 local function updateSafeButtons()
-	if autoSafeEnabled then
+	local running = autoSafeEnabled
+	local mode = (safeRound and safeRound.mode) or "all"
+	if running and mode == "all" then
 		safeToggleBtn.Text = "STOP SAFE"
 		safeToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
 	else
 		safeToggleBtn.Text = "START SAFE"
 		safeToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 101, 52)
 	end
+	if running and mode == "mr" then
+		safeMrToggleBtn.Text = "STOP MR SAFE"
+		safeMrToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
+	else
+		safeMrToggleBtn.Text = "START MR SAFE"
+		safeMrToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 83, 9)
+	end
+	if running and mode == "mr_out" then
+		safeMrOutToggleBtn.Text = "STOP MR -> CAR"
+		safeMrOutToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
+	else
+		safeMrOutToggleBtn.Text = "MR SAFE -> CAR"
+		safeMrOutToggleBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+	end
+end
+
+local function getSafeRoundStored(itemName)
+	local base = (safeRound and safeRound.base[itemName]) or 0
+	return getExactInSafe(itemName) - base
+end
+
+local function getSafeRoundCap(itemName)
+	return SAFE_CAP[itemName]
+end
+
+local function getSafeRoundNeed(itemName)
+	return getSafeRoundCap(itemName) - getSafeRoundStored(itemName)
+end
+
+local function safeProgressText(itemName)
+	local cap = getSafeRoundCap(itemName)
+	local head, stored
+	if safeRound then
+		stored = safeRound.done and cap or math.clamp(getSafeRoundStored(itemName), 0, cap)
+		head = string.format("%s  ·  round %d  ·  %d/%d", itemName, safeRound.no, stored, cap)
+	else
+		stored = 0
+		head = string.format("%s  ·  %d per round", itemName, cap)
+	end
+	local text = head .. string.format("  |  safe %d  |  you %d  |  car %d", getExactInSafe(itemName), getExactOnYou(itemName), getExactInCar(itemName))
+	return text, stored >= cap
 end
 
 local function updateSafeProgress()
-	local mYou = getExactOnYou("Mango")
-	local mSafe = getExactInSafe("Mango")
-	local mCar = getExactInCar("Mango")
-	local rYou = getExactOnYou("Rice")
-	local rSafe = getExactInSafe("Rice")
-	local rCar = getExactInCar("Rice")
-	local mDone = mSafe >= SAFE_CAP.Mango
-	local rDone = rSafe >= SAFE_CAP.Rice
-	safeMangoProg.Text = string.format("Mango: safe %d/1400  |  you %d  |  car %d%s", mSafe, mYou, mCar, mDone and "  [DONE]" or "")
+	local mrText, mrDone = safeProgressText("MangoRice")
+	local mText, mDone = safeProgressText("Mango")
+	local rText, rDone = safeProgressText("Rice")
+	safeMrProg.Text = mrText .. (mrDone and "  [DONE]" or "")
+	safeMrProg.TextColor3 = mrDone and SAFE_COL or CAR_COL
+	safeMangoProg.Text = mText .. (mDone and "  [DONE]" or "")
 	safeMangoProg.TextColor3 = mDone and SAFE_COL or CAR_COL
-	safeRiceProg.Text = string.format("Rice: safe %d/2100  |  you %d  |  car %d%s", rSafe, rYou, rCar, rDone and "  [DONE]" or "")
+	safeRiceProg.Text = rText .. (rDone and "  [DONE]" or "")
 	safeRiceProg.TextColor3 = rDone and SAFE_COL or CAR_COL
 end
 
@@ -2028,12 +2019,43 @@ local function autoSafeTick()
 		return
 	end
 
-	local order = { "Mango", "Rice" }
+	if (safeRound and safeRound.mode) == "mr_out" then
+		local onYou = getExactOnYou("MangoRice")
+		if onYou > 0 then
+			local ok, msg = depositToTrunk("MangoRice", onYou)
+			safeStatusLbl.Text = msg
+			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
+			updateSafeProgress()
+			return
+		end
+		local inSafe = getExactInSafe("MangoRice")
+		if inSafe > 0 then
+			local amount = math.min(inSafe, SAFE_INV_MAX)
+			local ok, msg = withdrawFromSafe("MangoRice", amount)
+			safeStatusLbl.Text = msg
+			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
+			updateSafeProgress()
+			return
+		end
+		safeRound.done = true
+		updateSafeProgress()
+		safeStatusLbl.Text = string.format("MR SAFE -> CAR COMPLETE  ·  moved Mango Rice to trunk")
+		safeStatusLbl.TextColor3 = SAFE_COL
+		autoSafeEnabled = false
+		updateSafeButtons()
+		return
+	end
+
+	local order
+	if (safeRound and safeRound.mode) == "mr" then
+		order = { "MangoRice" }
+	else
+		order = { "Mango", "Rice" }
+	end
 	local missing = {}
 
-	-- Inventory holds 60 of each. A full stack must go into the safe before the trunk is opened.
 	for _, itemName in ipairs(order) do
-		local need = SAFE_CAP[itemName] - getExactInSafe(itemName)
+		local need = getSafeRoundNeed(itemName)
 		local onYou = getExactOnYou(itemName)
 		if need > 0 and onYou > 0 then
 			local amount = math.min(onYou, need, SAFE_INV_MAX)
@@ -2050,7 +2072,7 @@ local function autoSafeTick()
 	end
 
 	for _, itemName in ipairs(order) do
-		local need = SAFE_CAP[itemName] - getExactInSafe(itemName)
+		local need = getSafeRoundNeed(itemName)
 		if need > 0 then
 			local onYou = getExactOnYou(itemName)
 			local room = SAFE_INV_MAX - onYou
@@ -2073,14 +2095,20 @@ local function autoSafeTick()
 	end
 
 	if #missing == 0 then
-		safeStatusLbl.Text = "SAFE COMPLETE  ·  Mango 1400  ·  Rice 2100"
+		safeRound.done = true
+		updateSafeProgress()
+		if safeRound.mode == "mr" then
+			safeStatusLbl.Text = string.format("MR ROUND %d COMPLETE  ·  stored Mango Rice %d  ·  press START MR SAFE for a new round", safeRound.no, SAFE_CAP.MangoRice)
+		else
+			safeStatusLbl.Text = string.format("ROUND %d COMPLETE  ·  stored Mango %d + Rice %d  ·  press START for a new round", safeRound.no, SAFE_CAP.Mango, SAFE_CAP.Rice)
+		end
 		safeStatusLbl.TextColor3 = SAFE_COL
 		autoSafeEnabled = false
 		updateSafeButtons()
 		return
 	end
 
-	safeStatusLbl.Text = "Need more " .. table.concat(missing, " & ") .. " in you or trunk"
+	safeStatusLbl.Text = string.format("Round %d needs more %s in you or trunk", safeRound.no, table.concat(missing, " & "))
 	safeStatusLbl.TextColor3 = CAR_COL
 end
 
@@ -2123,13 +2151,56 @@ connections[#connections + 1] = farmToggleBtn.MouseButton1Click:Connect(function
 	updateFarmButtons()
 end)
 
-connections[#connections + 1] = safeToggleBtn.MouseButton1Click:Connect(function()
-	autoSafeEnabled = not autoSafeEnabled
+local function startSafeRound(mode)
+	safeRound = {
+		no = (safeRound and safeRound.no or 0) + 1,
+		mode = mode,
+		base = { MangoRice = getExactInSafe("MangoRice"), Mango = getExactInSafe("Mango"), Rice = getExactInSafe("Rice") },
+		done = false,
+	}
+	autoSafeEnabled = true
+	if mode == "mr" then
+		safeStatusLbl.Text = string.format("MR Round %d  ·  storing Mango Rice %d only", safeRound.no, SAFE_CAP.MangoRice)
+	elseif mode == "mr_out" then
+		safeStatusLbl.Text = string.format("MR SAFE -> CAR  ·  moving Mango Rice from safe to trunk")
+	else
+		safeStatusLbl.Text = string.format("Round %d  ·  storing Mango %d + Rice %d", safeRound.no, SAFE_CAP.Mango, SAFE_CAP.Rice)
+	end
+	safeStatusLbl.TextColor3 = CAR_COL
 	updateSafeButtons()
 	updateSafeProgress()
-	if not autoSafeEnabled then
-		safeStatusLbl.Text = "Stopped  ·  Walk to the safe and press START"
+end
+
+connections[#connections + 1] = safeToggleBtn.MouseButton1Click:Connect(function()
+	if autoSafeEnabled and safeRound and safeRound.mode == "all" then
+		autoSafeEnabled = false
+		safeStatusLbl.Text = "Stopped  ·  walk to the safe and press START for a new round"
 		safeStatusLbl.TextColor3 = MUTED
+		updateSafeButtons()
+	else
+		startSafeRound("all")
+	end
+end)
+
+connections[#connections + 1] = safeMrToggleBtn.MouseButton1Click:Connect(function()
+	if autoSafeEnabled and safeRound and safeRound.mode == "mr" then
+		autoSafeEnabled = false
+		safeStatusLbl.Text = "Stopped  ·  walk to the safe and press START MR SAFE for a new round"
+		safeStatusLbl.TextColor3 = MUTED
+		updateSafeButtons()
+	else
+		startSafeRound("mr")
+	end
+end)
+
+connections[#connections + 1] = safeMrOutToggleBtn.MouseButton1Click:Connect(function()
+	if autoSafeEnabled and safeRound and safeRound.mode == "mr_out" then
+		autoSafeEnabled = false
+		safeStatusLbl.Text = "Stopped  ·  press MR SAFE -> CAR to resume moving Mango Rice to trunk"
+		safeStatusLbl.TextColor3 = MUTED
+		updateSafeButtons()
+	else
+		startSafeRound("mr_out")
 	end
 end)
 
@@ -2185,7 +2256,21 @@ connections[#connections + 1] = autoEatToggleBtn.MouseButton1Click:Connect(funct
 	end
 end)
 
+connections[#connections + 1] = antiAfkToggleBtn.MouseButton1Click:Connect(function()
+	antiAfkEnabled = not antiAfkEnabled
+	updateAntiAfkButton()
+end)
 
+updateAntiAfkButton()
+connections[#connections + 1] = LocalPlayer.Idled:Connect(function()
+	if not running or not antiAfkEnabled then
+		return
+	end
+	pcall(function()
+		VirtualUser:CaptureController()
+		VirtualUser:ClickButton2(Vector2.new())
+	end)
+end)
 
 local function getHudPercent(statName)
 	local hud = PlayerGui:FindFirstChild("HUD")
@@ -2285,9 +2370,12 @@ local function holdAndClickItem(itemName)
 	return true
 end
 
-local function putAwayAutoEatItem(itemName)
+local function unequipHotbarItem(itemName)
 	local slotNumber, slot = findHotbarItemSlot(itemName)
-	if slot and slot:GetAttribute("Active") == true then
+	if not slotNumber or not slot then
+		return
+	end
+	if slot:GetAttribute("Active") == true then
 		local key = HOTBAR_KEY_BY_SLOT[slotNumber]
 		if key then
 			pcall(function()
@@ -2297,15 +2385,8 @@ local function putAwayAutoEatItem(itemName)
 			end)
 		end
 	end
-
-	local character = LocalPlayer.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		pcall(function()
-			humanoid:UnequipTools()
-		end)
-	end
 end
+
 local function autoEatTick()
 	if not autoEatEnabled then
 		return
@@ -2323,9 +2404,8 @@ local function autoEatTick()
 	if pendingAutoEat then
 		local remaining = getExactOnYou(pendingAutoEat.item)
 		if remaining < pendingAutoEat.beforeCount then
-			local usedItem = pendingAutoEat.item
-			putAwayAutoEatItem(usedItem)
-			autoEatNotice = "Used and put away " .. usedItem
+			unequipHotbarItem(pendingAutoEat.item)
+			autoEatNotice = "Used " .. pendingAutoEat.item
 			pendingAutoEat = nil
 		elseif now - pendingAutoEat.startedAt >= AUTO_EAT_WAIT_TIMEOUT then
 			autoEatNotice = "No use confirmed: " .. pendingAutoEat.item
@@ -2379,32 +2459,10 @@ local function autoFarmTick()
 
 	local targets = getActiveModeTargets()
 
-	local autoMode = FARM_MODES[farmModeIdx] == "Auto"
-	local autoDepositTarget = nil
-	if autoMode then
-		local builtInActive, builtInTarget = getBuiltInFarmState()
-		if builtInActive and (builtInTarget == norm("Mango") or builtInTarget == norm("Rice")) then
-			autoDepositTarget = builtInTarget
-		else
-			local nearestDistance = math.huge
-			for _, targetName in ipairs(targets) do
-				local _, targetInCar, targetTrunkCap = getFarmCarState(targetName)
-				local targetDone = targetInCar >= targetTrunkCap
-					and getExactOnYou(targetName) >= getFarmInvCap(targetName)
-				if not targetDone then
-					local _, distance = findNearbyPrompt(targetName, "Farm")
-					if distance < nearestDistance then
-						nearestDistance = distance
-						autoDepositTarget = norm(targetName)
-					end
-				end
-			end
-		end
-	end
-
 	for _, itemName in ipairs(targets) do
 		local onYou = getExactOnYou(itemName)
-		local _, inCar, trunkCap = getFarmCarState(itemName)
+		local inCar = getExactInCar(itemName)
+		local trunkCap = getFarmTrunkCap(itemName)
 		local inventoryCap = getFarmInvCap(itemName)
 
 		if lastSeenInv[itemName] ~= onYou then
@@ -2414,17 +2472,10 @@ local function autoFarmTick()
 			lastSeenInv[itemName] = onYou
 		end
 
-		local canDeposit = not autoMode or norm(itemName) == autoDepositTarget
-		if canDeposit and inCar < trunkCap and onYou >= inventoryCap then
-			local cooldownLeft = FARM_DEPOSIT_COOLDOWN - (os.clock() - lastItemGainAt)
-			if cooldownLeft > 0 then
-				farmStatusLbl.Text = string.format("Waiting %.1fs before storing %s", cooldownLeft, itemName)
-				farmStatusLbl.TextColor3 = MUTED
-				return
-			end
+		if inCar < trunkCap and onYou >= inventoryCap then
 			local needTrunk = trunkCap - inCar
 			local toDeposit = math.min(onYou, needTrunk)
-			local ok, msg = depositToTrunk(itemName, toDeposit, true)
+			local ok, msg = depositToTrunk(itemName, toDeposit)
 			farmStatusLbl.Text = msg
 			farmStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
 			if ok then
@@ -2437,8 +2488,7 @@ local function autoFarmTick()
 
 	local allDone = true
 	for _, itemName in ipairs(targets) do
-		local _, inCar, trunkCap = getFarmCarState(itemName)
-		if inCar < trunkCap or getExactOnYou(itemName) < getFarmInvCap(itemName) then
+		if getExactInCar(itemName) < getFarmTrunkCap(itemName) or getExactOnYou(itemName) < getFarmInvCap(itemName) then
 			allDone = false
 			break
 		end
@@ -2457,8 +2507,7 @@ local function autoFarmTick()
 
 	local bestPrompt, bestItem, bestDist = nil, nil, math.huge
 	for _, itemName in ipairs(targets) do
-		local _, itemInCar, itemTrunkCap = getFarmCarState(itemName)
-		local itemDone = itemInCar >= itemTrunkCap
+		local itemDone = getExactInCar(itemName) >= getFarmTrunkCap(itemName)
 			and getExactOnYou(itemName) >= getFarmInvCap(itemName)
 		if not itemDone then
 			local p, d = findNearbyPrompt(itemName, "Farm")
@@ -2470,18 +2519,19 @@ local function autoFarmTick()
 		end
 	end
 	if not bestPrompt or not bestItem then
-		farmStatusLbl.Text = "Stand near a Mango or Rice [E] prompt (you move yourself)"
+		farmStatusLbl.Text = "Stand near a Mango, Rice, Rock, or Svibranium [E] prompt (you move yourself)"
 		farmStatusLbl.TextColor3 = MUTED
 		return
 	end
 
 	local onYou = getExactOnYou(bestItem)
-	local _, inCar, trunkCap = getFarmCarState(bestItem)
+	local inCar = getExactInCar(bestItem)
+	local trunkCap = getFarmTrunkCap(bestItem)
 	local inventoryCap = getFarmInvCap(bestItem)
 	local builtInActive, builtInTarget = getBuiltInFarmState()
 
 	if inCar >= trunkCap and onYou >= inventoryCap then
-	if builtInActive and builtInTarget == norm(bestItem) then
+		if builtInActive and builtInTarget == norm(bestItem) then
 			cancelBuiltInFarm()
 		end
 		farmStatusLbl.Text = string.format("%s DONE! (%d car + %d you) — go to next farm", bestItem, inCar, onYou)
@@ -2489,29 +2539,22 @@ local function autoFarmTick()
 		return
 	end
 
+	local now = os.clock()
 	local targetKey = norm(bestItem)
-	if bestItem == "Svibranium" then
-		if not builtInActive or builtInTarget ~= targetKey then
-			farmStatusLbl.Text = "Select SVIBRANIUM in the in-game Auto Farm"
-			farmStatusLbl.TextColor3 = MUTED
-			return
-		end
-	else
-		local now = os.clock()
-		local needTrigger = (not builtInActive) or (builtInTarget ~= targetKey)
-		if builtInActive and builtInTarget == targetKey and (now - lastItemGainAt) > 12 then
-			cancelBuiltInFarm()
-			task.wait(0.35)
-			needTrigger = true
-			lastItemGainAt = now
-		end
-
-		if needTrigger and (now - lastPromptFireAt) >= 1.8 then
-			lastPromptFireAt = now
-			lastItemGainAt = now
-			triggerPrompt(bestPrompt)
-		end
+	local needTrigger = (not builtInActive) or (builtInTarget ~= targetKey)
+	if builtInActive and builtInTarget == targetKey and (now - lastItemGainAt) > 12 then
+		cancelBuiltInFarm()
+		task.wait(0.35)
+		needTrigger = true
+		lastItemGainAt = now
 	end
+
+	if needTrigger and (now - lastPromptFireAt) >= 1.8 then
+		lastPromptFireAt = now
+		lastItemGainAt = now
+		triggerPrompt(bestPrompt)
+	end
+
 	if inCar < trunkCap then
 		farmStatusLbl.Text = string.format("Farming %s  ·  you %d/%d  ·  car %d/%d", bestItem, onYou, inventoryCap, inCar, trunkCap)
 	else
@@ -2530,7 +2573,7 @@ stop = function()
 	autoCraftEnabled = false
 	autoSellEnabled = false
 	autoEatEnabled = false
-
+	antiAfkEnabled = false
 	for _, c in ipairs(connections) do
 		pcall(function()
 			c:Disconnect()
@@ -2556,6 +2599,7 @@ task.spawn(function()
 		if not ok then
 			Footer.Text = "Error: " .. tostring(err)
 		end
+		pcall(updateSafeProgress)
 		task.wait(REFRESH_SECONDS)
 	end
 end)
