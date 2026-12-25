@@ -1,3 +1,7 @@
+--==================================================
+-- LRIS Counter Check v3.5 + AUTO CRAFT / SELL MANGO RICE / AUTO FARM ROCK
+-- ON YOU / SAFE / CAR TRUNK + MANGO RICE PRICE + AUTO FARM (E ONLY) + AUTO SAFE
+--==================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -617,10 +621,10 @@ local safeToggleBtn, safeMrToggleBtn, safeMrOutToggleBtn, safeMrProg, safeMangoP
 safeToggleBtn = button(safeGroup, "START SAFE", UDim2.fromOffset(12, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(22, 101, 52))
 safeMrToggleBtn = button(safeGroup, "START MR SAFE", UDim2.new(0.34, 4, 0, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(180, 83, 9))
 safeMrOutToggleBtn = button(safeGroup, "MR SAFE -> CAR", UDim2.new(0.68, -4, 0, 30), UDim2.new(0.32, -8, 0, 34), Color3.fromRGB(37, 99, 235))
-safeMrProg = label(safeGroup, "Mango Rice  ·  720 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 68), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
+safeMrProg = label(safeGroup, "Mango Rice  ·  cap car 3500 / you 60  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 68), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
 safeMangoProg = label(safeGroup, "Mango  ·  1400 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 88), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
 safeRiceProg = label(safeGroup, "Rice  ·  2100 per round  |  safe 0  |  you 0  |  car 0", UDim2.fromOffset(12, 108), UDim2.new(1, -24, 0, 18), CAR_COL, 9, true)
-safeStatusLbl = label(safeGroup, "START SAFE: M 1400 + R 2100  ·  START MR SAFE: only MR 720 per round.", UDim2.fromOffset(12, 130), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
+safeStatusLbl = label(safeGroup, "START SAFE: M 1400 + R 2100  ·  MR SAFE -> CAR: cap 3500 car / 60 you.", UDim2.fromOffset(12, 130), UDim2.new(1, -24, 0, 22), MUTED, 9, false)
 
 local craftGroup = group(Storage, "CRAFT + SELL", UDim2.fromOffset(8, 178), UDim2.new(1, -16, 0, 138))
 local craftToggleBtn, sellToggleBtn, craftStatusLbl, sellStatusLbl
@@ -638,6 +642,38 @@ autoEatStatusLbl = label(foodGroup, "Food uses Tomyumkung · water uses Kekhuy �
 local afkGroup = group(Food, "AFK MODE", UDim2.fromOffset(8, 150), UDim2.new(1, -16, 0, 88))
 label(afkGroup, "Keep AFK enabled while the script runs. The UI can be hidden with the HIDE button or RightShift.", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 42), TEXT, 9, false)
 
+local giveState = { enabled = false, lastAt = 0 }
+do
+	local giveGroup = group(Food, "AUTO GIVE", UDim2.fromOffset(8, 246), UDim2.new(1, -16, 0, 126))
+	local function makeBox(placeholder, defaultText, pos, size)
+		local tb = make("TextBox", {
+			Position = pos, Size = size, BackgroundColor3 = FIELD,
+			BorderSizePixel = 0, ClearTextOnFocus = false,
+			Font = Enum.Font.Gotham, TextSize = 10,
+			TextColor3 = TEXT, PlaceholderText = placeholder,
+			PlaceholderColor3 = MUTED, Text = defaultText,
+		}, giveGroup)
+		corner(tb, 7)
+		stroke(tb, ACCENT, 0.8)
+		return tb
+	end
+	giveState.targetBox = makeBox("UserId or Name", "", UDim2.fromOffset(12, 32), UDim2.new(0.42, -8, 0, 28))
+	giveState.itemBox = makeBox("Item (e.g. MangoRice)", "MangoRice", UDim2.new(0.42, 8, 0, 32), UDim2.new(0.32, -8, 0, 28))
+	giveState.amtBox = makeBox("Amt", "1", UDim2.new(0.74, 4, 0, 32), UDim2.new(0.26, -16, 0, 28))
+	giveState.btn = button(giveGroup, "AUTO GIVE: OFF", UDim2.fromOffset(12, 68), UDim2.new(0.36, -8, 0, 30), FIELD)
+	giveState.status = label(giveGroup, "Enter UserId/Name, item, amount", UDim2.new(0.36, 10, 0, 68), UDim2.new(0.64, -22, 0, 30), MUTED, 9, false)
+
+	connections[#connections + 1] = giveState.btn.MouseButton1Click:Connect(function()
+		giveState.enabled = not giveState.enabled
+		giveState.btn.Text = giveState.enabled and "AUTO GIVE: ON" or "AUTO GIVE: OFF"
+		giveState.btn.BackgroundColor3 = giveState.enabled and Color3.fromRGB(22, 101, 52) or FIELD
+		if not giveState.enabled then
+			giveState.status.Text = "Auto Give stopped"
+			giveState.status.TextColor3 = MUTED
+		end
+	end)
+end
+
 local Footer = label(Frame, "Live updates · refresh every 1 second", UDim2.new(0, 157, 1, -19), UDim2.new(1, -170, 0, 12), MUTED, 8, false)
 
 local function setVisible(visible)
@@ -646,50 +682,52 @@ local function setVisible(visible)
 end
 
 connections[#connections + 1] = HideBtn.MouseButton1Click:Connect(function() setVisible(false) end)
-local reopenDragging, reopenMoved = false, false
-local reopenDragStart, reopenStartPos
-connections[#connections + 1] = ReopenBtn.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		reopenDragging = true
-		reopenMoved = false
-		reopenDragStart = input.Position
-		reopenStartPos = ReopenBtn.Position
-		connections[#connections + 1] = input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then
-				reopenDragging = false
-				if reopenMoved then
-					task.delay(0.2, function() reopenMoved = false end)
+do
+	local reopenDragging, reopenMoved = false, false
+	local reopenDragStart, reopenStartPos
+	connections[#connections + 1] = ReopenBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			reopenDragging = true
+			reopenMoved = false
+			reopenDragStart = input.Position
+			reopenStartPos = ReopenBtn.Position
+			connections[#connections + 1] = input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					reopenDragging = false
+					if reopenMoved then
+						task.delay(0.2, function() reopenMoved = false end)
+					end
+				end
+			end)
+		end
+	end)
+	connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
+		if reopenDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - reopenDragStart
+			if delta.Magnitude > 6 then reopenMoved = true end
+			if reopenMoved then
+				local camera = workspace.CurrentCamera
+				if camera then
+					local viewport = camera.ViewportSize
+					local x = reopenStartPos.X.Scale * viewport.X + reopenStartPos.X.Offset + delta.X
+					local y = reopenStartPos.Y.Scale * viewport.Y + reopenStartPos.Y.Offset + delta.Y
+					x = math.clamp(x, 24, math.max(24, viewport.X - 24))
+					y = math.clamp(y, 24, math.max(24, viewport.Y - 24))
+					ReopenBtn.Position = UDim2.fromOffset(x, y)
+				else
+					ReopenBtn.Position = UDim2.new(
+						reopenStartPos.X.Scale, reopenStartPos.X.Offset + delta.X,
+						reopenStartPos.Y.Scale, reopenStartPos.Y.Offset + delta.Y
+					)
 				end
 			end
-		end)
-	end
-end)
-connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
-	if reopenDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local delta = input.Position - reopenDragStart
-		if delta.Magnitude > 6 then reopenMoved = true end
-		if reopenMoved then
-			local camera = workspace.CurrentCamera
-			if camera then
-				local viewport = camera.ViewportSize
-				local x = reopenStartPos.X.Scale * viewport.X + reopenStartPos.X.Offset + delta.X
-				local y = reopenStartPos.Y.Scale * viewport.Y + reopenStartPos.Y.Offset + delta.Y
-				x = math.clamp(x, 24, math.max(24, viewport.X - 24))
-				y = math.clamp(y, 24, math.max(24, viewport.Y - 24))
-				ReopenBtn.Position = UDim2.fromOffset(x, y)
-			else
-				ReopenBtn.Position = UDim2.new(
-					reopenStartPos.X.Scale, reopenStartPos.X.Offset + delta.X,
-					reopenStartPos.Y.Scale, reopenStartPos.Y.Offset + delta.Y
-				)
-			end
 		end
-	end
-end)
-connections[#connections + 1] = ReopenBtn.MouseButton1Click:Connect(function()
-	if not reopenMoved then setVisible(true) end
-	reopenMoved = false
-end)
+	end)
+	connections[#connections + 1] = ReopenBtn.MouseButton1Click:Connect(function()
+		if not reopenMoved then setVisible(true) end
+		reopenMoved = false
+	end)
+end
 connections[#connections + 1] = overviewClose.MouseButton1Click:Connect(function()
 	if stop then stop() end
 end)
@@ -700,54 +738,58 @@ connections[#connections + 1] = UIS.InputBegan:Connect(function(input, processed
 end)
 
 -- Drag the window from its title bar.
-local dragging, dragStart, startPos = false, nil, nil
-connections[#connections + 1] = Topbar.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging, dragStart, startPos = true, input.Position, Frame.Position
-		userMoved = true
-		connections[#connections + 1] = input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then dragging = false end
-		end)
-	end
-end)
-connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
-	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local delta = input.Position - dragStart
-		Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-	end
-end)
+do
+	local dragging, dragStart, startPos = false, nil, nil
+	connections[#connections + 1] = Topbar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging, dragStart, startPos = true, input.Position, Frame.Position
+			userMoved = true
+			connections[#connections + 1] = input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
 
 -- Resize the window from the bottom-right corner handle.
-local ResizeHandle = make("TextButton", {
-	Name = "ResizeHandle",
-	Size = UDim2.fromOffset(22, 22),
-	Position = UDim2.new(1, -22, 1, -22),
-	BackgroundTransparency = 1,
-	Text = "◢",
-	Font = Enum.Font.GothamBold,
-	TextSize = 14,
-	TextColor3 = MUTED,
-	AutoButtonColor = false,
-	ZIndex = 10,
-}, Frame)
+do
+	local ResizeHandle = make("TextButton", {
+		Name = "ResizeHandle",
+		Size = UDim2.fromOffset(22, 22),
+		Position = UDim2.new(1, -22, 1, -22),
+		BackgroundTransparency = 1,
+		Text = "◢",
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = MUTED,
+		AutoButtonColor = false,
+		ZIndex = 10,
+	}, Frame)
 
-local resizing, resizeStart, startScale = false, nil, MainScale.Scale
-connections[#connections + 1] = ResizeHandle.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		resizing, resizeStart, startScale = true, input.Position, MainScale.Scale
-		userResized = true
-		connections[#connections + 1] = input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then resizing = false end
-		end)
-	end
-end)
-connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
-	if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local delta = input.Position - resizeStart
-		local scaleDelta = (delta.X / 620 + delta.Y / 448) * 0.5
-		MainScale.Scale = math.clamp(startScale + scaleDelta, 0.35, 1.5)
-	end
-end)
+	local resizing, resizeStart, startScale = false, nil, MainScale.Scale
+	connections[#connections + 1] = ResizeHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			resizing, resizeStart, startScale = true, input.Position, MainScale.Scale
+			userResized = true
+			connections[#connections + 1] = input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then resizing = false end
+			end)
+		end
+	end)
+	connections[#connections + 1] = UIS.InputChanged:Connect(function(input)
+		if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - resizeStart
+			local scaleDelta = (delta.X / 620 + delta.Y / 448) * 0.5
+			MainScale.Scale = math.clamp(startScale + scaleDelta, 0.35, 1.5)
+		end
+	end)
+end
 
 local Window = {
 	Gui = Gui,
@@ -797,6 +839,10 @@ local function refresh()
 		c.safe.Text = show(r.safe, false)
 		c.car.Text = show(r.car, r.carApprox)
 
+		if r.you ~= nil then srcSet.you = true end
+		if r.safe ~= nil then srcSet.safe = true end
+		if r.car ~= nil then srcSet.car = true end
+
 		totalsByNorm[norm(name)] = (r.you or 0) + (r.safe or 0) + (r.car or 0)
 
 		local notes = {}
@@ -815,9 +861,6 @@ local function refresh()
 		elseif r.youSrc == "window" or r.youSrc == "data" then
 			notes[#notes + 1] = "on you src: " .. r.youSrc
 		end
-		if safeSrc == nil and r.safe ~= nil then safeSrc = "safe" end
-		if carSrc == nil and r.carSrc == "attr" then carSrc = "car" end
-		if youSrc == nil and r.youSrc ~= nil then youSrc = r.youSrc end
 		c.detail.Text = table.concat(notes, "  ·  ")
 
 		summary[#summary + 1] = name
@@ -874,6 +917,7 @@ local function refresh()
 
 		local pNotes = {}
 		pNotes[#pNotes + 1] = "owned: " .. tostring(mrOwned)
+		pNotes[#pNotes + 1] = "safe: " .. tostring(mrStock.safe or 0)
 		pNotes[#pNotes + 1] = "craft: " .. tostring(craftable) .. " (2M+3R)"
 		if mrPrice.price then
 			pNotes[#pNotes + 1] = "est: " .. fmtMoney((mrOwned + craftable) * mrPrice.price)
@@ -961,6 +1005,8 @@ local SAFE_CAP = {
 	MangoRice = 720,
 }
 local SAFE_INV_MAX = 60
+local MR_CAR_CAP = 3500
+local MR_INV_CAP = 60
 local safeRound = nil
 local FARM_MODES = { "Auto", "Mango", "Rice", "Rock", "Svibranium" }
 local farmModeIdx = 1
@@ -1240,6 +1286,15 @@ local function depositToTrunk(itemName, wantAmount)
 	if wantAmount <= 0 then
 		return false, "Nothing to deposit"
 	end
+	if norm(itemName) == "mangorice" then
+		local inCar = getExactInCar("MangoRice")
+		local needCar = math.max(0, MR_CAR_CAP - inCar)
+		if needCar <= 0 then
+			return false, string.format("MangoRice car full (%d/%d)", inCar, MR_CAR_CAP)
+		end
+		wantAmount = math.min(wantAmount, needCar, MR_INV_CAP)
+	end
+
 	local car, freeSlots = pickDepositCar(itemName)
 	if not car then
 		return false, "No car found"
@@ -1367,6 +1422,17 @@ local function withdrawFromSafe(itemName, amount)
 	if amount <= 0 then
 		return false, "Nothing to withdraw"
 	end
+	if norm(itemName) == "mangorice" then
+		local onYou = getExactOnYou("MangoRice")
+		local inCar = getExactInCar("MangoRice")
+		local roomYou = math.max(0, MR_INV_CAP - onYou)
+		local needCar = math.max(0, MR_CAR_CAP - inCar)
+		amount = math.min(amount, roomYou, needCar)
+		if amount <= 0 then
+			return false, string.format("Limit reached (car %d/%d, you %d/%d)", inCar, MR_CAR_CAP, onYou, MR_INV_CAP)
+		end
+	end
+
 	local rem = getRemotes()
 	if not rem or not rem.Invoke then
 		return false, "Remotes unavailable"
@@ -1942,23 +2008,23 @@ local function autoSellTick()
 end
 
 local function updateSafeButtons()
-	local running = autoSafeEnabled
+	local isRunning = autoSafeEnabled
 	local mode = (safeRound and safeRound.mode) or "all"
-	if running and mode == "all" then
+	if isRunning and mode == "all" then
 		safeToggleBtn.Text = "STOP SAFE"
 		safeToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
 	else
 		safeToggleBtn.Text = "START SAFE"
 		safeToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 101, 52)
 	end
-	if running and mode == "mr" then
+	if isRunning and mode == "mr" then
 		safeMrToggleBtn.Text = "STOP MR SAFE"
 		safeMrToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
 	else
 		safeMrToggleBtn.Text = "START MR SAFE"
 		safeMrToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 83, 9)
 	end
-	if running and mode == "mr_out" then
+	if isRunning and mode == "mr_out" then
 		safeMrOutToggleBtn.Text = "STOP MR -> CAR"
 		safeMrOutToggleBtn.BackgroundColor3 = Color3.fromRGB(153, 27, 27)
 	else
@@ -1981,6 +2047,15 @@ local function getSafeRoundNeed(itemName)
 end
 
 local function safeProgressText(itemName)
+	if itemName == "MangoRice" then
+		local inCar = getExactInCar("MangoRice")
+		local onYou = getExactOnYou("MangoRice")
+		local inSafe = getExactInSafe("MangoRice")
+		local done = (safeRound and safeRound.mode == "mr_out" and safeRound.done) or (inCar >= MR_CAR_CAP)
+		local text = string.format("Mango Rice  ·  cap car %d / you %d  |  safe %d  |  you %d  |  car %d", MR_CAR_CAP, MR_INV_CAP, inSafe, onYou, inCar)
+		return text, done
+	end
+
 	local cap = getSafeRoundCap(itemName)
 	local head, stored
 	if safeRound then
@@ -2020,26 +2095,49 @@ local function autoSafeTick()
 	end
 
 	if (safeRound and safeRound.mode) == "mr_out" then
+		local inCar = getExactInCar("MangoRice")
 		local onYou = getExactOnYou("MangoRice")
-		if onYou > 0 then
-			local ok, msg = depositToTrunk("MangoRice", onYou)
-			safeStatusLbl.Text = msg
-			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
-			updateSafeProgress()
-			return
-		end
 		local inSafe = getExactInSafe("MangoRice")
-		if inSafe > 0 then
-			local amount = math.min(inSafe, SAFE_INV_MAX)
-			local ok, msg = withdrawFromSafe("MangoRice", amount)
-			safeStatusLbl.Text = msg
+		local needCar = math.max(0, MR_CAR_CAP - inCar)
+
+		if needCar <= 0 then
+			safeRound.done = true
+			updateSafeProgress()
+			safeStatusLbl.Text = string.format("MR SAFE -> CAR COMPLETE  ·  car %d/%d  |  you %d/%d", inCar, MR_CAR_CAP, onYou, MR_INV_CAP)
+			safeStatusLbl.TextColor3 = SAFE_COL
+			autoSafeEnabled = false
+			updateSafeButtons()
+			return
+		end
+
+		if onYou > 0 then
+			local toCar = math.min(onYou, needCar, MR_INV_CAP)
+			local ok, msg = depositToTrunk("MangoRice", toCar)
+			safeStatusLbl.Text = string.format("%s  ·  car %d/%d  |  you %d/%d", msg, getExactInCar("MangoRice"), MR_CAR_CAP, getExactOnYou("MangoRice"), MR_INV_CAP)
 			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
 			updateSafeProgress()
 			return
 		end
+
+		if inSafe > 0 then
+			local roomYou = math.max(0, MR_INV_CAP - onYou)
+			local toTake = math.min(inSafe, needCar, roomYou)
+			if toTake <= 0 then
+				safeStatusLbl.Text = string.format("You full (%d/%d)  ·  car %d/%d", onYou, MR_INV_CAP, inCar, MR_CAR_CAP)
+				safeStatusLbl.TextColor3 = CAR_COL
+				updateSafeProgress()
+				return
+			end
+			local ok, msg = withdrawFromSafe("MangoRice", toTake)
+			safeStatusLbl.Text = string.format("%s  ·  car %d/%d  |  you %d/%d", msg, getExactInCar("MangoRice"), MR_CAR_CAP, getExactOnYou("MangoRice"), MR_INV_CAP)
+			safeStatusLbl.TextColor3 = ok and SAFE_COL or CAR_COL
+			updateSafeProgress()
+			return
+		end
+
 		safeRound.done = true
 		updateSafeProgress()
-		safeStatusLbl.Text = string.format("MR SAFE -> CAR COMPLETE  ·  moved Mango Rice to trunk")
+		safeStatusLbl.Text = string.format("MR SAFE -> CAR DONE (safe empty)  ·  car %d/%d  |  you %d/%d", inCar, MR_CAR_CAP, onYou, MR_INV_CAP)
 		safeStatusLbl.TextColor3 = SAFE_COL
 		autoSafeEnabled = false
 		updateSafeButtons()
@@ -2185,7 +2283,7 @@ local function startSafeRound(mode)
 	if mode == "mr" then
 		safeStatusLbl.Text = "MR SAFE  ·  storing all Mango Rice from you & trunk"
 	elseif mode == "mr_out" then
-		safeStatusLbl.Text = string.format("MR SAFE -> CAR  ·  moving Mango Rice from safe to trunk")
+		safeStatusLbl.Text = string.format("MR SAFE -> CAR  ·  cap car %d / you %d", MR_CAR_CAP, MR_INV_CAP)
 	else
 		safeStatusLbl.Text = string.format("Round %d  ·  storing Mango %d + Rice %d", safeRound.no, SAFE_CAP.Mango, SAFE_CAP.Rice)
 	end
@@ -2629,6 +2727,56 @@ end)
 
 task.spawn(function()
 	while running do
+		if giveState.enabled and (os.clock() - giveState.lastAt >= 5) then
+			giveState.lastAt = os.clock()
+			local ok, err = pcall(function()
+				local rawTarget = (giveState.targetBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+				local itemName = (giveState.itemBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+				local amt = math.floor(tonumber(giveState.amtBox.Text) or 0)
+				if rawTarget == "" or itemName == "" or amt <= 0 then
+					giveState.status.Text = "Fill UserId/Name, item, and amt > 0"
+					giveState.status.TextColor3 = DOWN_COL
+					return
+				end
+				local targetArg = tonumber(rawTarget)
+				local targetLabel = rawTarget
+				if not targetArg then
+					local low = string.lower(rawTarget)
+					for _, p in ipairs(Players:GetPlayers()) do
+						if string.lower(p.Name) == low or string.lower(p.DisplayName) == low then
+							targetArg = p.UserId
+							targetLabel = p.Name
+							break
+						end
+					end
+				end
+				if not targetArg then
+					giveState.status.Text = "Player not in server: " .. rawTarget
+					giveState.status.TextColor3 = DOWN_COL
+					return
+				end
+				local onYou = getExactOnYou(itemName)
+				if onYou <= 0 then
+					giveState.status.Text = "No " .. itemName .. " on you"
+					giveState.status.TextColor3 = MUTED
+					return
+				end
+				local sendAmt = math.min(amt, onYou)
+				local rem = getRemotes()
+				if rem and rem.Fire then
+					rem.Fire("_inventory", "Give", itemName, sendAmt, targetArg)
+					giveState.status.Text = string.format("Gave %d %s -> %s", sendAmt, itemName, tostring(targetLabel))
+					giveState.status.TextColor3 = SAFE_COL
+				else
+					giveState.status.Text = "Remotes unavailable"
+					giveState.status.TextColor3 = DOWN_COL
+				end
+			end)
+			if not ok then
+				giveState.status.Text = "Give err: " .. tostring(err)
+				giveState.status.TextColor3 = DOWN_COL
+			end
+		end
 		if autoEatEnabled then
 			local ok, err = pcall(autoEatTick)
 			if not ok then
